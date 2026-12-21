@@ -1,0 +1,122 @@
+# Anvil-Chronicles design
+
+Calendars for invented worlds, timelines of the events in a vault's notes, and (later)
+day-to-day time for the stories told in those worlds. Part of the Anvil suite: it
+follows anvil-kit's SUITE.md and looks and behaves like Layouts, Tools and Landmarks.
+
+## Goals
+
+1. **Calendars.** Any number of months of any length, weeks of any length, leap rules,
+   festival days that stand outside the week, eras, moons, and hours in a day.
+2. **Timelines.** Events are notes. A note's properties say when it happened, in its
+   world's calendar; a timeline draws every event its source finds.
+3. **Story time** (after 1.0). Journals, quest lists and the parts of a modern calendar
+   app a campaign or a novel needs: a "today" that moves, day and week views, things
+   due on a day.
+
+The first release covers 1 and 2. Everything in 3 is built on the same calendar and
+date code, so nothing in 1 and 2 may assume dates are only years and days.
+
+## Calendars
+
+### Where they live
+
+One JSON file per calendar, `<Anvil folder>/Calendars/<name>.json`, beside the suite's
+palette and units. A calendar travels with the vault, can be shared by copying one
+file, and another Anvil plugin can read it: Landmarks could, say, show travel in days
+of a world's calendar. The `Calendars` subfolder joins anvil-kit's `ANVIL_SUBFOLDERS`
+when a second plugin reads calendars; until then it is Chronicles' own constant.
+
+### What a calendar holds
+
+```jsonc
+{
+  "chronicles": 1,                 // file format version
+  "name": "Reckoning of the Reach",
+  "months": [
+    { "name": "Thawmoot", "short": "Thaw", "days": 30 },
+    { "name": "Lanternfall", "days": 1, "festival": true }   // outside the week
+  ],
+  "weekdays": [{ "name": "Firstday", "short": "Fi" }],
+  "firstWeekday": 0,               // weekday of the first day of year 1
+  "leap": [{ "month": 4, "days": 1, "every": 4, "offset": 0, "skip": 100, "keep": 400 }],
+  "eras": [
+    { "name": "Before the Founding", "short": "BF", "before": true },
+    { "name": "After the Founding", "short": "AF", "start": 1 }
+  ],
+  "moons": [{ "name": "Varn", "cycle": 29.5, "shift": 0, "color": "#c9c3b0" }],
+  "hoursPerDay": 24,
+  "minutesPerHour": 60,
+  "format": "{d} {month} {y} {era}"
+}
+```
+
+- **Leap rules.** A rule adds `days` to `month` in a year `y` when `(y - offset)` is a
+  multiple of `every`, unless it is a multiple of `skip`, unless it is a multiple of
+  `keep`. The Gregorian rule is `every: 4, skip: 100, keep: 400`.
+- **Festival months** (`festival: true`) are days between months that belong to no
+  week: the weekday doesn't move through them. A one-day festival reads as a date on
+  its own: "Lanternfall 1042".
+- **Eras.** Years are counted internally as plain integers, year 1 being the first day
+  of the calendar. Each forward era begins at an internal year and counts up from 1.
+  One era may be `before`: it counts down from 1 for the years before the first forward
+  era (as BCE does). A year with no era written is read in the calendar's first
+  forward era. A `quiet` era is left out when dates are written but read when given,
+  as CE usually is: "July 20, 1969", but "March 15, 44 BCE".
+- **Moons.** A phase is `((day - shift) mod cycle) / cycle`. Cycles needn't be whole.
+- Files are read leniently: what can't be used is dropped and reported, the rest of the
+  calendar still works (as with the palette).
+
+### Days
+
+Every date is a whole **day number**: day 0 is the first day of year 1; earlier days
+are negative. All arithmetic (differences, weekdays, moons, timeline positions) is on
+day numbers; years, months and eras are only for reading and writing. A year's first
+day comes from counting leap years with floor division, so the year 1,000,000 is as
+quick as the year 1.
+
+A time of day, when given, is minutes after midnight, in the calendar's own hours.
+
+## Dates in notes
+
+A note says when it happened in properties:
+
+| Property   | Meaning                                                      |
+|------------|--------------------------------------------------------------|
+| `date`     | When it happened, or began.                                  |
+| `end`      | When it ended, for something that lasted.                    |
+| `calendar` | Which calendar, by name. Missing: the default calendar.      |
+
+Property names can be renamed in settings, as Tools lets for its properties.
+
+Dates are written in the calendar's own words, and read leniently:
+
+- `15 Thawmoot 1042 AF`, `Thawmoot 15, 1042`, `the 15th of Thawmoot, 1042 AF`
+- `Thawmoot 1042` (a month), `1042 AF` (a year): a date knows how precise it is, and a
+  timeline draws a month or a year as a span.
+- `1042-3-15`, `-43-3-15`: numbers, year first, counted on from the first forward era
+  without a gap, so year 0 is the year before its year 1: `-43-3-15` is March 15,
+  44 BCE, as astronomers number years.
+- A time after the date: `15 Thawmoot 1042 14:30`.
+
+## Timelines
+
+A timeline is a code block, `anvil-chronicles`, whose source picks the notes: a folder,
+a tag, or a property, as Layouts' and Tools' rules do. It draws events at their dates
+along an axis of the calendar's years, months and days, with spans for what lasted and
+for dates known only to the month or year. Each event links to its note. A full view
+of the same timeline can be opened in a tab.
+
+## Presets
+
+- **Gregorian**: the real-world calendar, with BCE and a quiet CE, its leap rule, and
+  the Moon's real phases. For real dates and history; the test vault uses real
+  historical events while Chronicles is being built.
+- **Reckoning of the Reach**: an invented calendar showing what a calendar can hold.
+
+## Not yet
+
+- Story time (goal 3): journals, quests, a moving "today", day and week views.
+- Calendar views in the Anvil sidebar, following the note open.
+- Converting between two calendars of the same world (a shared day number makes it
+  possible: each calendar would say which of its days is the other's day 0).

@@ -1,0 +1,374 @@
+/*
+ * Anvil-Chronicles — interface styles. Classes start with ac-, under the plugin's root
+ * class .anvil-chronicles. Colors a calendar or timeline draws from the user's content
+ * (moons, event colors) are stored with the calendar or the note, never set here.
+ */
+
+/* anvil-kit:tokens:start */
+/*
+ * Anvil suite design tokens. Every Anvil plugin carries this same block, so their
+ * chrome (editors, panels, dialogs, settings) shares one rhythm.
+ *
+ * Tokens are for a plugin's own interface, never for what a user's content draws:
+ * that must look the same in a vault without the theme it was made in.
+ *
+ * Colors are never set here. They come from Obsidian's theme variables, so every
+ * Anvil plugin follows the user's theme, light and dark alike.
+ *
+ * Several plugins define these on body, and the last stylesheet loaded wins. So a
+ * token's value changes only with care, and a token is never removed: an older
+ * plugin may still read it.
+ */
+body {
+	/* Spacing, on a 2px grid. */
+	--anvil-space-1: 2px;
+	--anvil-space-2: 4px;
+	--anvil-space-3: 6px;
+	--anvil-space-4: 8px;
+	--anvil-space-5: 12px;
+	--anvil-space-6: 16px;
+	--anvil-space-7: 24px;
+
+	/* Corners follow the theme. */
+	--anvil-radius-s: var(--radius-s);
+	--anvil-radius-m: var(--radius-m);
+	--anvil-radius-l: var(--radius-l);
+
+	/* Interface text follows the user's interface font size. */
+	--anvil-text-smaller: var(--font-ui-smaller);
+	--anvil-text-small: var(--font-ui-small);
+	--anvil-text-medium: var(--font-ui-medium);
+
+	/* Roles, named for what they do, mapped to the theme. */
+	--anvil-border: var(--background-modifier-border);
+	--anvil-border-focus: var(--background-modifier-border-focus);
+	--anvil-hover: var(--background-modifier-hover);
+	--anvil-panel: var(--background-secondary);
+	--anvil-muted: var(--text-muted);
+	--anvil-faint: var(--text-faint);
+	--anvil-accent: var(--interactive-accent);
+	--anvil-error: var(--text-error);
+	--anvil-warning: var(--text-warning);
+
+	--anvil-transition: 120ms ease-in-out;
+}
+
+/* The shared font picker (src/ui/font-picker.ts): each font named in itself, its source beneath. */
+.anvil-font-choice-name {
+	font-family: var(--anvil-choice-font, inherit);
+	font-size: 1.15em;
+}
+
+.anvil-font-choice-source {
+	font-size: var(--anvil-text-smaller);
+	color: var(--anvil-muted);
+}
+
+/* The shared glyph picker (src/ui/glyph-picker.ts): tabs, a toolbar, then a grid of squares to pick from. */
+.anvil-glyph-picker {
+	width: min(760px, 92vw);
+}
+
+.anvil-glyph-tabs {
+	display: flex;
+	gap: var(--anvil-space-3);
+	margin-bottom: var(--anvil-space-5);
+}
+
+.anvil-glyph-tab.is-active {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.anvil-glyph-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--anvil-space-4) var(--anvil-space-5);
+}
+
+.anvil-glyph-source {
+	display: flex;
+	align-items: center;
+	gap: var(--anvil-space-4);
+	flex-basis: 100%;
+	min-width: 0;
+}
+
+.anvil-glyph-source-label {
+	color: var(--text-muted);
+}
+
+.anvil-glyph-source-value {
+	font-weight: var(--font-semibold);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.anvil-glyph-search {
+	flex: 1 1 200px;
+}
+
+.anvil-glyph-size {
+	display: flex;
+	align-items: center;
+	gap: var(--anvil-space-3);
+	color: var(--text-muted);
+}
+
+.anvil-glyph-size-icon {
+	display: inline-flex;
+}
+
+/* The skin tone: a swatch, on its button and in its menu. */
+.anvil-glyph-tone {
+	padding: var(--anvil-space-3) var(--anvil-space-4);
+}
+
+.anvil-glyph-swatch {
+	display: inline-block;
+	width: 1.25em;
+	height: 1.25em;
+	vertical-align: middle;
+	border-radius: 50%;
+	background-color: var(--anvil-swatch);
+	box-shadow: inset 0 0 0 1px var(--background-modifier-border);
+}
+
+.anvil-glyph-swatch-name {
+	margin-inline-start: var(--anvil-space-2);
+	vertical-align: middle;
+}
+
+.anvil-glyph-status,
+.anvil-glyph-detail {
+	min-height: 1.5em;
+	margin: var(--anvil-space-4) 0;
+	color: var(--text-muted);
+	font-size: var(--anvil-text-small);
+}
+
+.anvil-glyph-detail {
+	margin-bottom: 0;
+	font-family: var(--font-monospace);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.anvil-glyph-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(var(--anvil-glyph-cell, 48px), 1fr));
+	gap: var(--anvil-space-2);
+	height: min(52vh, 480px);
+	overflow-y: auto;
+	align-content: start;
+	padding: var(--anvil-space-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--anvil-radius-m);
+}
+
+.anvil-glyph-cell {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: var(--anvil-glyph-cell, 48px);
+	padding: var(--anvil-space-2);
+	box-shadow: none;
+	background-color: transparent;
+	border-radius: var(--anvil-radius-s);
+	font-size: calc(var(--anvil-glyph-cell, 48px) * 0.55);
+	line-height: 1;
+}
+
+.anvil-glyph-cell:hover,
+.anvil-glyph-cell:focus-visible {
+	background-color: var(--background-modifier-hover);
+}
+
+.anvil-glyph-cell.is-selected {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+}
+
+.anvil-glyph-char {
+	font-family: var(--anvil-glyph-font, inherit);
+}
+
+.anvil-glyph-cell svg {
+	width: 60%;
+	height: 60%;
+}
+
+.anvil-glyph-cell img {
+	width: 70%;
+	height: 70%;
+	object-fit: contain;
+}
+
+/* An emoji in the picker, from the device's color emoji font. */
+.anvil-glyph-emoji {
+	font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", var(--font-text);
+	font-style: normal;
+	font-weight: normal;
+}
+
+/* The shared color picker (src/ui/color-picker.ts): the palette's swatches, a preview on a checkerboard, the mixer. */
+.anvil-color-swatches {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--anvil-space-3);
+	justify-content: flex-end;
+}
+
+button.anvil-color-swatch {
+	width: 28px;
+	height: 28px;
+	padding: 3px;
+	border-radius: 50%;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+	box-shadow: none;
+	cursor: pointer;
+}
+
+button.anvil-color-swatch:hover,
+button.anvil-color-swatch:focus-visible {
+	border-color: var(--interactive-accent);
+}
+
+.anvil-color-swatch-fill {
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+}
+
+.anvil-color-preview {
+	height: 56px;
+	margin-bottom: var(--anvil-space-4);
+	overflow: hidden;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 8px;
+	background-image:
+		linear-gradient(45deg, var(--background-modifier-border) 25%, transparent 25%),
+		linear-gradient(-45deg, var(--background-modifier-border) 25%, transparent 25%),
+		linear-gradient(45deg, transparent 75%, var(--background-modifier-border) 75%),
+		linear-gradient(-45deg, transparent 75%, var(--background-modifier-border) 75%);
+	background-size: 10px 10px;
+	background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+}
+
+.anvil-color-preview-fill {
+	width: 100%;
+	height: 100%;
+}
+
+.anvil-color-readout {
+	margin-bottom: var(--anvil-space-4);
+	text-align: center;
+	font-family: var(--font-monospace);
+	font-size: 14px;
+	color: var(--text-muted);
+}
+
+.anvil-color-value {
+	width: 9em;
+	font-family: var(--font-monospace);
+}
+
+
+/* The Anvil sidebar: the note followed, then each plugin's section under a heading that folds. */
+.anvil-sidebar {
+	padding: var(--anvil-space-4);
+}
+
+.anvil-sidebar-title {
+	margin-bottom: var(--anvil-space-4);
+	font-weight: var(--font-semibold);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.anvil-sidebar-empty {
+	font-size: var(--anvil-text-small);
+	color: var(--anvil-faint);
+}
+
+.anvil-sidebar-section {
+	border-top: 1px solid var(--anvil-border);
+	padding-top: var(--anvil-space-3);
+	margin-bottom: var(--anvil-space-4);
+}
+
+.anvil-sidebar .anvil-sidebar-heading {
+	justify-content: flex-start;
+	display: flex;
+	align-items: center;
+	gap: var(--anvil-space-2);
+	width: 100%;
+	height: auto;
+	padding: var(--anvil-space-1) 0;
+	margin-bottom: var(--anvil-space-3);
+	border: none;
+	background: none;
+	box-shadow: none;
+	color: var(--text-normal);
+	font-size: var(--anvil-text-medium);
+	font-weight: var(--font-semibold);
+	text-align: start;
+	cursor: pointer;
+}
+
+.anvil-sidebar .anvil-sidebar-heading:hover {
+	background: none;
+	color: var(--text-accent);
+}
+
+.anvil-sidebar-chevron {
+	display: flex;
+	color: var(--anvil-muted);
+}
+
+.anvil-sidebar-chevron svg {
+	width: 16px;
+	height: 16px;
+}
+
+.anvil-sidebar-section.is-folded .anvil-sidebar-chevron {
+	transform: rotate(-90deg);
+}
+
+.anvil-sidebar-section.is-folded .anvil-sidebar-heading {
+	margin-bottom: 0;
+}
+
+.anvil-sidebar-section.is-folded .anvil-sidebar-body {
+	display: none;
+}
+
+.anvil-sidebar-problem {
+	font-size: var(--anvil-text-small);
+	color: var(--text-error);
+}
+
+/* Each section's settings, one per row, name above control, as in Landmarks' scene sidebar. */
+.anvil-sidebar-body .setting-item {
+	display: block;
+}
+
+.anvil-sidebar-body .setting-item-control {
+	flex-wrap: wrap;
+	justify-content: flex-start;
+	min-width: 0;
+	margin-top: var(--anvil-space-2);
+}
+
+.anvil-sidebar-body .setting-item-control select,
+.anvil-sidebar-body .setting-item-control input[type="text"] {
+	width: 100%;
+	min-width: 0;
+	max-width: 100%;
+}
+/* anvil-kit:tokens:end */
