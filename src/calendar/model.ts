@@ -76,6 +76,13 @@ export interface Calendar {
 	eras: Era[];
 	moons: Moon[];
 	holidays: Holiday[];
+	/**
+	 * The world it belongs to: calendars of one world convert dates between them, and
+	 * show each other's events. Empty: none.
+	 */
+	world: string;
+	/** This calendar's day 0 in its world's count: a day here is `day + worldOffset` there. */
+	worldOffset: number;
 	hoursPerDay: number;
 	minutesPerHour: number;
 	/** How dates are written: see formatDate. */
@@ -245,6 +252,8 @@ export function readCalendar(raw: unknown, fallbackName = "Calendar"): ReadCalen
 		eras,
 		moons,
 		holidays,
+		world: text(data.world),
+		worldOffset: whole(data.worldOffset) ?? 0,
 		hoursPerDay: hoursPerDay > 0 ? hoursPerDay : 24,
 		minutesPerHour: minutesPerHour > 0 ? minutesPerHour : 60,
 		format: text(data.format) || DEFAULT_FORMAT,
@@ -271,6 +280,7 @@ export function writeCalendar(calendar: Calendar): Record<string, unknown> {
 		eras: calendar.eras.map(({ start, ...e }) => (e.before ? e : { ...e, start })),
 		moons: calendar.moons,
 		...(calendar.holidays.length ? { holidays: calendar.holidays } : {}),
+		...(calendar.world ? { world: calendar.world, worldOffset: calendar.worldOffset } : {}),
 		hoursPerDay: calendar.hoursPerDay,
 		minutesPerHour: calendar.minutesPerHour,
 		format: calendar.format,

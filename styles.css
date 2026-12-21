@@ -296,6 +296,17 @@ button.anvil-color-swatch:focus-visible {
 	color: var(--anvil-faint);
 }
 
+/* A section with nothing for the note: its heading stays, and a line says so. */
+.anvil-sidebar-idle {
+	padding: var(--anvil-space-1) 0 0 var(--anvil-space-5);
+	font-size: var(--anvil-text-small);
+	color: var(--anvil-faint);
+}
+
+.anvil-sidebar-section.is-folded .anvil-sidebar-idle {
+	display: none;
+}
+
 .anvil-sidebar-section {
 	border-top: 1px solid var(--anvil-border);
 	padding-top: var(--anvil-space-3);
@@ -442,24 +453,63 @@ button.anvil-color-swatch:focus-visible {
 	box-shadow: inset 0 0 0 1px var(--ac-border);
 }
 
-/* The paintbrush that opens a block's style window: shown when the block is pointed at. */
-.anvil-chronicles .ac-restyle {
-	position: absolute;
-	top: 0;
-	right: 0;
-	z-index: 2;
-	opacity: 0;
-	transition: opacity 120ms ease;
+/*
+ * A strip above or below the block, as a scene's in Anvil-Landmarks: its title at the
+ * start, its toolbar at the end.
+ */
+.anvil-chronicles .ac-strip {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--anvil-space-2) var(--anvil-space-4);
+	margin-bottom: var(--anvil-space-4);
 }
 
-.anvil-chronicles:hover > .ac-restyle,
-.anvil-chronicles .ac-restyle:focus-visible {
-	opacity: 1;
+.anvil-chronicles.ac-strip-below > .ac-strip {
+	margin-top: var(--anvil-space-4);
+	margin-bottom: 0;
+}
+
+.anvil-chronicles .ac-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--anvil-space-1);
+	margin-inline-start: auto;
+}
+
+.anvil-chronicles .ac-tool {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--anvil-space-1);
+}
+
+.anvil-chronicles .ac-tool.has-text {
+	width: auto;
+	padding-inline: var(--anvil-space-2);
+	color: inherit;
+	font-size: var(--anvil-text-small);
+}
+
+.anvil-chronicles .ac-tool-icon {
+	display: inline-flex;
+}
+
+/*
+ * In Live Preview, Obsidian puts its "Edit this block" button in the block's top right
+ * corner (4px in, 28px wide). A strip along the top leaves room for it at its end.
+ */
+.cm-embed-block.cm-lang-anvil-chronicles .anvil-chronicles > .ac-strip:first-child {
+	padding-inline-end: calc(var(--anvil-space-1) + 28px + var(--anvil-space-2));
+}
+
+/* Without a strip, in the sidebar, the title has room below it. */
+.anvil-chronicles > .ac-block-title {
+	margin-bottom: var(--anvil-space-4);
 }
 
 .anvil-chronicles .ac-block-title {
 	color: var(--ac-heading, inherit);
-	margin-bottom: var(--anvil-space-4);
 	font-size: var(--anvil-text-medium);
 	font-weight: var(--font-semibold);
 }
@@ -738,10 +788,17 @@ button.anvil-color-swatch:focus-visible {
 
 /* ---------------------------------------------------------------- timeline -- */
 
+/*
+ * The line runs down a gutter wide enough for the dots, whatever their size: its
+ * middle at --ac-mid, the text clear of the widest dot.
+ */
 .anvil-chronicles .ac-line {
+	--ac-dot-px: var(--ac-dot-size, 10px);
+	--ac-mid: max(8px, calc(var(--ac-dot-px) / 2 + 2px));
+	--ac-gutter: max(var(--anvil-space-7), calc(var(--ac-mid) + var(--ac-dot-px) / 2 + 10px));
 	position: relative;
 	margin: 0;
-	padding: 0 0 0 var(--anvil-space-7);
+	padding: 0 0 0 var(--ac-gutter);
 	list-style: none;
 }
 
@@ -750,7 +807,7 @@ button.anvil-color-swatch:focus-visible {
 	position: absolute;
 	top: var(--anvil-space-2);
 	bottom: var(--anvil-space-2);
-	left: calc(8px - var(--ac-line-width, 2px) / 2);
+	left: calc(var(--ac-mid) - var(--ac-line-width, 2px) / 2);
 	width: var(--ac-line-width, 2px);
 	background-color: var(--ac-line);
 	content: "";
@@ -766,11 +823,12 @@ button.anvil-color-swatch:focus-visible {
 /* Each event's dot on the line; one that lasted, a bar. */
 .anvil-chronicles .ac-event::before {
 	position: absolute;
-	top: calc(0.45em + 5px - var(--ac-dot-size, 10px) / 2);
-	left: calc(-1 * var(--anvil-space-7) + 8px - var(--ac-dot-size, 10px) / 2);
-	width: var(--ac-dot-size, 10px);
-	height: var(--ac-dot-size, 10px);
-	border: var(--ac-line-width, 2px) solid var(--ac-event);
+	top: calc(0.45em + 5px - var(--ac-dot-px) / 2);
+	left: calc(var(--ac-mid) - var(--ac-gutter) - var(--ac-dot-px) / 2);
+	box-sizing: border-box;
+	width: var(--ac-dot-px);
+	height: var(--ac-dot-px);
+	border: min(var(--ac-line-width, 2px), var(--ac-dot-px) / 2) solid var(--ac-dot-color, var(--ac-event));
 	border-radius: 50%;
 	background-color: var(--background-primary);
 	content: "";
@@ -779,7 +837,7 @@ button.anvil-color-swatch:focus-visible {
 .anvil-chronicles .ac-event.is-span::before {
 	height: calc(100% - 0.2em);
 	border-radius: 5px;
-	background-color: var(--ac-event);
+	background-color: var(--ac-dot-color, var(--ac-event));
 }
 
 .anvil-chronicles .ac-when {
@@ -794,7 +852,8 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .anvil-chronicles .ac-length,
-.anvil-chronicles .ac-repeats {
+.anvil-chronicles .ac-repeats,
+.anvil-chronicles .ac-own-date {
 	margin-inline-start: var(--anvil-space-4);
 	color: var(--anvil-faint);
 	font-size: var(--anvil-text-smaller);
@@ -967,15 +1026,8 @@ button.anvil-color-swatch:focus-visible {
 
 /* ------------------------------------------------------- scaled timeline -- */
 
-.anvil-chronicles .ac-scale-tools {
-	display: flex;
-	align-items: center;
-	gap: var(--anvil-space-2);
-	margin-bottom: var(--anvil-space-2);
-}
-
 .anvil-chronicles .ac-scale-hint {
-	margin-inline-start: auto;
+	margin-top: var(--anvil-space-2);
 	color: var(--anvil-faint);
 	font-size: var(--anvil-text-smaller);
 }
@@ -999,7 +1051,7 @@ button.anvil-color-swatch:focus-visible {
 	position: relative;
 	height: 2em;
 	margin-bottom: var(--anvil-space-3);
-	border-bottom: 1px solid var(--ac-line);
+	border-bottom: var(--ac-line-width, 1px) solid var(--ac-line);
 	background-color: var(--anvil-panel);
 }
 
@@ -1015,7 +1067,7 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .anvil-chronicles .ac-tick.is-major {
-	border-color: var(--anvil-muted);
+	border-inline-start-width: max(1px, var(--ac-line-width, 2px));
 	color: var(--text-normal);
 	font-weight: var(--font-semibold);
 }
@@ -1052,16 +1104,17 @@ button.anvil-color-swatch:focus-visible {
 	height: 18px;
 	border-radius: var(--anvil-radius-s);
 	background-color: var(--ac-span, hsla(var(--interactive-accent-hsl), 0.25));
-	box-shadow: inset 3px 0 0 var(--ac-event);
+	box-shadow: inset 3px 0 0 var(--ac-dot-color, var(--ac-event));
 }
 
 .anvil-chronicles .ac-scale-dot {
 	position: absolute;
 	top: calc(13px - var(--ac-dot-size, 10px) / 2);
+	box-sizing: border-box;
 	width: var(--ac-dot-size, 10px);
 	height: var(--ac-dot-size, 10px);
 	margin-inline-start: calc(var(--ac-dot-size, 10px) / -2);
-	border: var(--ac-line-width, 2px) solid var(--ac-event);
+	border: min(var(--ac-line-width, 2px), var(--ac-dot-size, 10px) / 2) solid var(--ac-dot-color, var(--ac-event));
 	border-radius: 50%;
 	background-color: var(--background-primary);
 }
@@ -1088,6 +1141,19 @@ button.anvil-color-swatch:focus-visible {
 .ac-side .ac-side-facts {
 	color: var(--anvil-muted);
 	font-size: var(--anvil-text-smaller);
+}
+
+/* The note's date in the other calendars of its world. */
+.ac-side .ac-side-worlds {
+	margin: var(--anvil-space-2) 0 0;
+	padding: 0;
+	font-size: var(--anvil-text-smaller);
+	list-style: none;
+}
+
+.ac-side .ac-side-world-name {
+	margin-inline-end: var(--anvil-space-3);
+	color: var(--anvil-muted);
 }
 
 .ac-side .ac-side-problem {
@@ -1226,8 +1292,9 @@ button.ac-swatch {
 
 /* -------------------------------------------------------------------- print -- */
 
-/* The style button is for the screen. */
-.print .anvil-chronicles .ac-restyle {
+/* The toolbar is for the screen. */
+.print .anvil-chronicles .ac-toolbar,
+.print .anvil-chronicles .ac-scale-hint {
 	display: none;
 }
 
@@ -1239,12 +1306,41 @@ button.ac-swatch {
 }
 
 .print .anvil-chronicles .ac-head button.ac-nav,
-.print .anvil-chronicles .ac-head .ac-today,
-.print .anvil-chronicles .ac-scale-tools {
+.print .anvil-chronicles .ac-head .ac-today {
 	display: none;
 }
 
 .print .anvil-chronicles .ac-scale-bar {
 	box-shadow: none;
 	border-inline-start: 3px solid var(--ac-event);
+}
+
+/* ----------------------------------------------------------------- convert -- */
+
+.ac-convert-modal .ac-convert-list {
+	margin: var(--anvil-space-4) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ac-convert-modal .ac-convert-list li {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: var(--anvil-space-2) var(--anvil-space-5);
+	padding-block: var(--anvil-space-3);
+	border-bottom: 1px solid var(--anvil-border);
+}
+
+.ac-convert-modal .ac-convert-name {
+	color: var(--anvil-muted);
+}
+
+.ac-convert-modal .ac-convert-date {
+	font-weight: var(--font-semibold);
+	user-select: text;
+}
+
+.ac-convert-modal .ac-problems {
+	color: var(--anvil-error);
 }

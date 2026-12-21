@@ -17,6 +17,7 @@ Gregorian calendar too, so real history works the same way.
   - [Change a calendar](#change-a-calendar)
   - [Festivals, leap years, eras and moons](#festivals-leap-years-eras-and-moons)
   - [Holidays](#holidays)
+  - [Calendars of one world](#calendars-of-one-world)
 - [Dating notes](#dating-notes)
   - [How to write a date](#how-to-write-a-date)
   - [Birthdays, anniversaries and other repeating events](#birthdays-anniversaries-and-other-repeating-events)
@@ -28,6 +29,7 @@ Gregorian calendar too, so real history works the same way.
   - [A month](#a-month)
   - [A year](#a-year)
   - [A timeline](#a-timeline)
+  - [The toolbar](#the-toolbar)
   - [Choosing which notes](#choosing-which-notes)
   - [Every setting of a block](#every-setting-of-a-block)
 - [Styling blocks](#styling-blocks)
@@ -142,6 +144,29 @@ of its own: `15 Seedwake`, `2nd Marketday of Thawmoot`, `last full moon of the y
 Day, month and year views show holidays in italics, in their color. A block with
 `holidays: hide` leaves them out. Timelines don't show them.
 
+### Calendars of one world
+
+A world can have several calendars: the court's and the sailors', or an old reckoning
+and a new one. They count the same days differently. Put them in one world, and
+Anvil-Chronicles converts between them:
+
+- A calendar's month, week, year and timeline views also show the events of the other
+  calendars of its world, on the same days, with their own date beside them. A block
+  with `other-calendars: hide` shows only its own calendar's.
+- The Anvil sidebar gives a note's date in every calendar of its world.
+- **Convert a date**, from the command palette, shows a date of one calendar in all the
+  others of its world.
+
+To set it up, change each calendar and, under **World**, give them the same world name.
+The first needs nothing more. For each of the others, choose a calendar under **Lines up
+with** and give one **Same day** in both: "1 Ebb 1 TC is 1 Thawmoot 600 AF". Any two
+calendars of the world then convert, though you only lined each up with one.
+
+A repeating event repeats by its own calendar's months and years, wherever it's shown.
+A month or a year of one calendar becomes the days it covers in another. Moons are a
+calendar's own: give the same moons to each calendar of a world, with their new moons
+shifted to its count, and they'll agree.
+
 ## Dating notes
 
 A note is an event when it has a date property. Three properties do it:
@@ -162,8 +187,11 @@ anv-end: 20 Emberwane 1039 AF
 ```
 
 Every Anvil plugin starts its property names with `anv-`, so they never mix with
-properties your notes already have, such as a plain `date`. You can rename them in
-settings, or give several names with commas between: the first a note has is used.
+properties your notes already have, such as a plain `date`. You can change that
+**Property prefix** in settings: a property named with the old prefix takes the new
+one, and keeps the old name after it so notes that use it still work. You can also
+rename each property, or give several names with commas between: the first a note
+has is used.
 
 ### Birthdays, anniversaries and other repeating events
 
@@ -298,6 +326,25 @@ title: The twentieth century
 ```
 ````
 
+### The toolbar
+
+Every block has a toolbar, above it unless you choose **Below the block** in
+**Settings → Anvil-Chronicles → Blocks**. It stays clear of the button Obsidian puts in
+a block's corner to edit it. Drag its buttons into the order you like: every block
+follows it.
+
+- **The view** (Month, Timeline and so on): show the block as a day, week, month, year,
+  timeline or timeline to scale. This lasts until the note is opened again; to keep
+  it, use the block's settings.
+- **Today**: go to today, when its calendar has one.
+- **Zoom out**, **Zoom in** and **Show every event**, on a timeline to scale.
+- **What shows**: the calendar's holidays, and the events of the other calendars of
+  its world.
+- **Style**: the block's colors, font and sizes. See [Styling blocks](#styling-blocks).
+- **Block settings**: its title, view, calendar, the date it opens on (or a
+  timeline's first and last dates), its folders and tags, and what shows. **Save**
+  writes them as the block's lines; its style lines and anything else stay.
+
 ### Choosing which notes
 
 Without more, a block shows every event in its calendar. To show fewer:
@@ -322,6 +369,7 @@ Use commas between several folders or tags. Select an event to open its note; ho
 | `to`       | A timeline's last date.                                             |
 | `title`    | A heading above the block.                                          |
 | `holidays` | `hide` leaves out the calendar's holidays. Shown without it.        |
+| `other-calendars` | `hide` leaves out events of the other calendars of its world. |
 
 A block can also set how it looks: see [Styling blocks](#styling-blocks).
 
@@ -329,7 +377,7 @@ A block can also set how it looks: see [Styling blocks](#styling-blocks).
 
 Every calendar and timeline block can have colors, a font and sizes of its own.
 
-- **One block:** point at it and select the paintbrush in its corner. The **Block
+- **One block:** select the paintbrush in its toolbar. The **Block
   style** window shows the block's style, and the block changes as you go. **Save**
   writes it into the block as lines such as `event-color: #c8873a`. **Cancel** puts
   the block back. **Clear all** returns every setting to the vault's.
@@ -353,12 +401,13 @@ but not its sizes or font.
 | `cell-height`       | The least height of a day in a month or week.                        |
 | `today-color`       | The ring around today, and a scaled timeline's line for now.         |
 | `highlight-color`   | Days with events in a year, and a note's own days in the sidebar.    |
-| `event-color`       | Links to events, their dots and the edges of their bars.             |
+| `event-color`       | Links to events, and their dots and bars unless `dot-color` is set.  |
 | `span-color`        | The bars of events that lasted, on a scaled timeline.                |
 | `holiday-color`     | Holidays without a color of their own.                               |
 | `line-color`        | A timeline's line, the lines between days, and the axis.             |
-| `line-width`        | A list timeline's line, and the rings of its dots.                   |
-| `dot-size`          | The dots of events on timelines.                                     |
+| `line-width`        | A timeline's line and axis, its year marks, and the rings of dots.   |
+| `dot-color`         | The dots and bars of events on timelines.                            |
+| `dot-size`          | The dots of events on timelines; the list makes room for big dots.   |
 | `row-height`        | Each row of a scaled timeline.                                       |
 | `background`        | Behind the whole block.                                              |
 | `border-color`      | A line around the whole block.                                       |
@@ -377,7 +426,8 @@ radius: 8
 
 The **Chronicles** section of the Anvil sidebar follows the note you're in:
 
-- Its date in its calendar, how long it lasted, and how it repeats.
+- Its date in its calendar, how long it lasted, and how it repeats; and the same days in
+  every other calendar of its world.
 - A small calendar of that day, month or year: switch with **Day**, **Month** and
   **Year**, and select a day or a month to open it. The note's own days are picked out.
 - **Around then**: the events just before and after it, to open.
@@ -391,13 +441,15 @@ palette, or the anvil icon in the ribbon.
 - **Calendars**: add, edit and delete calendars, and choose the **Default calendar** for
   notes and blocks that don't name one.
 - **Style**: how every block looks, unless it sets its own. See [Styling blocks](#styling-blocks).
-- **Events**: the property names for a date, an end, a calendar and a repeat; how many events
+- **Events**: the property prefix, and the property names for a date, an end, a calendar and a repeat; how many events
   there are; and the notes whose dates can't be read.
+- **Blocks**: where every block's toolbar sits, above or below it.
 - **Samples**: install the sample history.
 - **Files**: the Anvil folder, shared with the other Anvil plugins.
 
 ## Commands
 
+- **Convert a date** shows a date of one calendar in every other calendar of its world.
 - **Insert a week calendar**, **Insert a month calendar**, **Insert a year calendar** and
   **Insert a timeline** put a block at the cursor.
 
@@ -406,7 +458,8 @@ palette, or the anvil icon in the ribbon.
 Anvil-Chronicles writes calendar files in your Anvil folder's `Calendars` folder, and
 the samples where you choose when you install them. It
 reads your notes' properties, and changes a note only when you ask it to: the
-sidebar's button to give a note a date adds its date property. It sends nothing
+sidebar's button to give a note a date adds its date property. A block's lines change
+when you save its style or its settings from its toolbar. It sends nothing
 anywhere.
 
 ## Using it with the other Anvil plugins

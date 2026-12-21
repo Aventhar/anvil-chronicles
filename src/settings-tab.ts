@@ -14,7 +14,7 @@ import { yearLength } from "./calendar/reckon";
 import { GREGORIAN, REACH } from "./calendar/samples";
 import { ExampleInstaller, ExamplesModal } from "./examples-modal";
 import { CalendarModal } from "./calendar-modal";
-import { ChroniclesData, PropertyNames, parsePropertyNames } from "./settings";
+import { ChroniclesData, PropertyNames, parsePropertyNames, setPropertyPrefix } from "./settings";
 import { lookRows } from "./look-fields";
 import { LOOK_GROUPS } from "./views/look";
 
@@ -93,6 +93,29 @@ export class ChroniclesSettingTab extends PluginSettingTab {
 		return [
 			{ type: "group", heading: "Calendars", cls: "ac-settings-card", items: this.calendarItems() },
 			{ type: "group", heading: "Events", cls: "ac-settings-card", items: this.eventItems() },
+			{
+				type: "group",
+				heading: "Blocks",
+				cls: "ac-settings-card",
+				items: [
+					{
+						name: "Toolbar",
+						desc: "Where each calendar and timeline block's toolbar sits: its view, zoom, today, what shows, its style and its settings. Drag its buttons into the order you like.",
+						render: (setting) => {
+							setting.addDropdown((dropdown) =>
+								dropdown
+									.addOption("above", "Above the block")
+									.addOption("below", "Below the block")
+									.setValue(this.plugin.data.toolbar)
+									.onChange(async (value) => {
+										this.plugin.data.toolbar = value === "below" ? "below" : "above";
+										await this.plugin.lookChanged();
+									})
+							);
+						},
+					},
+				],
+			},
 			...this.styleGroups(),
 			{
 				type: "group",
@@ -221,7 +244,11 @@ export class ChroniclesSettingTab extends PluginSettingTab {
 	}
 
 	private edit(stored: StoredCalendar): void {
-		new CalendarModal(this.app, stored.calendar, (calendar) => this.plugin.calendars.save(stored.path, calendar), this.plugin.palette).open();
+		const others = this.plugin.calendars
+			.all()
+			.filter((other) => other.path !== stored.path)
+			.map((other) => other.calendar);
+		new CalendarModal(this.app, stored.calendar, (calendar) => this.plugin.calendars.save(stored.path, calendar), this.plugin.palette, others).open();
 	}
 
 	/**
@@ -262,6 +289,33 @@ export class ChroniclesSettingTab extends PluginSettingTab {
 	private eventItems(): SettingGroupItem[] {
 		const { events } = this.plugin;
 		const items: SettingGroupItem[] = [
+			{
+				name: "Property prefix",
+				desc: "What the properties Chronicles owns start with, as in every Anvil plugin: anv- unless you change it. Blank for none. A property named with the old prefix takes the new one, and keeps the old name after it, so notes that use it still work.",
+				// Taken when the field is left, not while it's typed.
+				render: (setting) => {
+					setting.addText((text) => {
+						const was = this.plugin.data.propertyPrefix;
+						text.setPlaceholder("anv-").setValue(was);
+						text.inputEl.addEventListener("blur", () => {
+							if (text.getValue().trim() === was) return;
+							const problem = setPropertyPrefix(this.plugin.data, text.getValue());
+							if (problem) {
+								new Notice(problem);
+								this.update();
+								return;
+							}
+							void this.plugin.save().then(() => {
+								this.plugin.propertiesChanged();
+								this.update();
+							});
+						});
+						text.inputEl.addEventListener("keydown", (event) => {
+							if (event.key === "Enter") text.inputEl.blur();
+						});
+					});
+				},
+			},
 			{
 				name: "Date",
 				desc: "The property that says when a note's event happened, or began. Several, with commas between: the first a note has is used. Add fc-date to read notes made for Calendarium.",

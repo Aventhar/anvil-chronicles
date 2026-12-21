@@ -5,7 +5,8 @@
  */
 
 import type { Calendar } from "../calendar/model";
-import { Moment, parseDate, spanOf } from "../calendar/dates";
+import { Moment, formatDate, formatRange, parseDate, spanOf } from "../calendar/dates";
+import { shiftBetween } from "../calendar/world";
 import { Repeat, parseRepeat, repeatDays } from "../calendar/repeat";
 import { fromDay } from "../calendar/reckon";
 import type { PropertyNames } from "../settings";
@@ -28,6 +29,11 @@ export interface ChronicleEvent {
 	years?: number;
 	/** A calendar's holiday, not a note: its color, if it has one. */
 	holiday?: { color?: string };
+	/**
+	 * For an event of another calendar of the world, shown in this one: that calendar,
+	 * its own dates, and the days added to bring them here.
+	 */
+	source?: { calendar: Calendar; start: Moment; end: Moment | null; shift: number };
 }
 
 /** A note that gives a date that can't be used, and why. */
@@ -157,14 +163,17 @@ export function occurrencesBetween(calendar: Calendar, events: ChronicleEvent[],
 			if (event.from < to && event.to > from) shown.push(event);
 			continue;
 		}
+		// An event of another calendar repeats by that calendar's months and years.
+		const own = event.source?.calendar ?? calendar;
+		const moved = event.source?.shift ?? 0;
 		const length = event.to - event.from;
-		const days = repeatDays(calendar, event.repeat, event.start, from - length + 1, to);
+		const days = repeatDays(own, event.repeat, event.source?.start ?? event.start, from - moved - length + 1, to - moved).map((d) => d + moved);
 		// Its own date, though the rule may pick other days.
 		if (event.from < to && event.to > from && !days.includes(event.from)) shown.push(event);
-		const firstYear = fromDay(calendar, event.from).year;
+		const firstYear = fromDay(own, event.from - moved).year;
 		for (const day of days) {
 			const shift = day - event.from;
-			const years = event.repeat.unit === "year" ? fromDay(calendar, day).year - firstYear : 0;
+			const years = event.repeat.unit === "year" ? fromDay(own, day - moved).year - firstYear : 0;
 			shown.push({
 				...event,
 				start: { ...event.start, day: event.start.day + shift },
@@ -172,6 +181,7 @@ export function occurrencesBetween(calendar: Calendar, events: ChronicleEvent[],
 				from: day,
 				to: day + length,
 				...(years > 0 ? { years } : {}),
+				...(event.source ? { source: { ...event.source, start: { ...event.source.start, day: event.source.start.day + shift }, end: event.source.end ? { ...event.source.end, day: event.source.end.day + shift } : null } } : {}),
 			});
 		}
 	}
@@ -202,4 +212,59 @@ export function holidaysBetween(calendar: Calendar, from: number, to: number): C
 		}
 	}
 	return shown;
+}
+
+/**
+ * An event of another calendar of the same world, as days of this one. A month or a
+ * year there isn't one here, so it becomes the days it covers. A time is kept when
+ * both calendars count hours alike.
+ */
+export function convertEvent(event: ChronicleEvent, from: Calendar, to: Calendar, shift: number): ChronicleEvent {
+	const sameHours = from.hoursPerDay === to.hoursPerDay && from.minutesPerHour === to.minutesPerHour;
+	const day = (moment: Moment): Moment => ({
+		day: moment.day + shift,
+		precision: "day",
+		...(sameHours && moment.minutes !== undefined ? { minutes: moment.minutes } : {}),
+	});
+	const exact = event.start.precision === "day" && (!event.end || event.end.precision === "day");
+	const start = exact ? day(event.start) : { day: event.from + shift, precision: "day" as const };
+	const end = exact ? (event.end ? day(event.end) : null) : event.to - event.from > 1 ? { day: event.to - 1 + shift, precision: "day" as const } : null;
+	return {
+		...event,
+		start,
+		end,
+		from: event.from + shift,
+		to: event.to + shift,
+		source: { calendar: from, start: event.start, end: event.end, shift },
+	};
+}
+
+/**
+ * A calendar's events, and with `others`, those of the other calendars of its world
+ * converted to it. `calendars` finds a calendar by name.
+ */
+export function worldEvents(calendar: Calendar, events: ChronicleEvent[], calendars: (name: string) => Calendar | null, others = true): ChronicleEvent[] {
+	const shown: ChronicleEvent[] = [];
+	for (const event of events) {
+		if (event.calendar.toLowerCase() === calendar.name.toLowerCase()) {
+			shown.push(event);
+			continue;
+		}
+		if (!others) continue;
+		const from = calendars(event.calendar);
+		const shift = from ? shiftBetween(from, calendar) : null;
+		if (from && shift !== null) shown.push(convertEvent(event, from, calendar, shift));
+	}
+	return shown;
+}
+
+/** When an event was, in words, in a calendar: "July 20, 1969", "1939 – 1945". */
+export function whenIn(calendar: Calendar, start: Moment, end: Moment | null): string {
+	return end ? formatRange(calendar, start, end) : formatDate(calendar, start);
+}
+
+/** For an event of another calendar, when it was there, in that calendar's words: "Reckoning of the Reach: 3 Seedwake 1042 AF". */
+export function ownWhen(event: ChronicleEvent): string {
+	const source = event.source;
+	return source ? `${source.calendar.name}: ${whenIn(source.calendar, source.start, source.end)}` : "";
 }

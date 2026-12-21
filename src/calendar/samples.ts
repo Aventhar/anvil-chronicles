@@ -101,4 +101,33 @@ export const REACH = {
 	minutesPerHour: 60,
 	format: "{d} {month} {y} {era}",
 	today: "1 Thawmoot 1042 AF",
+	// The Sailors' Count is another calendar of the same world.
+	world: "The Reach",
+	worldOffset: 0,
+};
+
+/**
+ * A second calendar of the Reach, kept by its sailors: thirteen months of 28 days
+ * and a seven-day week, counted from 1 Thawmoot 600 AF. The same moons, so their new
+ * moons are shifted to its own count.
+ */
+export const SAILORS = {
+	chronicles: CALENDAR_FORMAT,
+	name: "Sailors' Count",
+	months: ["Ebb", "Flood", "Brine", "Gull", "Kelp", "Shoal", "Squall", "Haar", "Reef", "Rime", "Wrack", "Spindrift", "Slack"].map((name) => ({ name, days: 28 })),
+	weekdays: ["Calmday", "Swellday", "Gustday", "Galeday", "Stormday", "Ebbday", "Floodday"].map((name) => ({ name, short: name.slice(0, 2) })),
+	firstWeekday: 0,
+	leap: [],
+	eras: [{ name: "Tide Count", short: "TC", start: 1 }],
+	moons: [
+		{ name: "Varn", cycle: 32, shift: 3 - 218185, color: "#d9d2bd" },
+		{ name: "Sella", cycle: 11.5, shift: -218185, color: "#9fb7c9" },
+	],
+	hoursPerDay: 24,
+	minutesPerHour: 60,
+	format: "{d} {month} {y} {era}",
+	today: "28 Gull 443 TC",
+	world: "The Reach",
+	// 1 Ebb 1 TC is 1 Thawmoot 600 AF: day 218185 of the Reckoning.
+	worldOffset: 218185,
 };

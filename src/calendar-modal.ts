@@ -6,7 +6,8 @@
 
 import { App, ButtonComponent, Modal, Setting } from "obsidian";
 import { Calendar, readCalendar, writeCalendar } from "./calendar/model";
-import { formatDate, todayIn } from "./calendar/dates";
+import { formatDate, parseDate, todayIn } from "./calendar/dates";
+import { convertDay, offsetFor, sameWorld } from "./calendar/world";
 import { yearLength } from "./calendar/reckon";
 import { parseRepeat, repeatDays } from "./calendar/repeat";
 import { ColorPickerModal } from "./kit/ui/color-picker";
@@ -20,12 +21,16 @@ const whole = (text: string, fallback: number): number => {
 export class CalendarModal extends Modal {
 	private draft: Calendar;
 	private summaryEl!: HTMLElement;
+	/** The calendar of its world this one is lined up with, by name. */
+	private mate = "";
 
 	constructor(
 		app: App,
 		calendar: Calendar,
 		private onSave: (calendar: Calendar) => Promise<void>,
-		private palette: PaletteStore | null = null
+		private palette: PaletteStore | null = null,
+		/** The vault's other calendars, to line this one up with one of its world. */
+		private others: Calendar[] = []
 	) {
 		super(app);
 		this.draft = structuredClone(calendar);
@@ -48,6 +53,7 @@ export class CalendarModal extends Modal {
 		el.empty();
 		this.summaryEl = el.createDiv({ cls: "ac-calendar-summary" });
 		this.drawGeneral(el);
+		this.drawWorld(el);
 		this.drawMonths(el);
 		this.drawWeek(el);
 		this.drawLeap(el);
@@ -349,6 +355,79 @@ export class CalendarModal extends Modal {
 		const [day] = repeatDays(calendar, read.repeat, null, from, from + span);
 		if (day === undefined) return "It falls on no day soon.";
 		return `Next: ${formatDate(calendar, { day, precision: "day" })}.`;
+	}
+
+	// ---------------------------------------------------------------------- world
+
+	private drawWorld(el: HTMLElement): void {
+		const group = this.section(
+			el,
+			"World",
+			"Calendars of one world count the same days differently. Each shows the others' events, converted, and the sidebar and the Convert a date command give a date in all of them."
+		);
+		const names = [...new Set(this.others.map((c) => c.world).filter(Boolean))];
+		const lineUp = group.createDiv();
+		new Setting(group)
+			.setName("World")
+			.setDesc(names.length ? `Its name. Worlds so far: ${names.join(", ")}.` : "Its name: any you like. Empty: none.")
+			.addText((text) =>
+				text
+					.setPlaceholder("The Reach")
+					.setValue(this.draft.world)
+					.onChange((value) => {
+						this.draft.world = value.trim();
+						this.drawLineUp(lineUp);
+						this.changed();
+					})
+			);
+		group.appendChild(lineUp);
+		this.drawLineUp(lineUp);
+	}
+
+	/** Which day here is which day in another calendar of the world. */
+	private drawLineUp(el: HTMLElement): void {
+		el.empty();
+		if (!this.draft.world) return;
+		const mates = this.others.filter((c) => sameWorld(c, this.draft));
+		if (!mates.length) {
+			el.createDiv({ cls: "setting-item-description ac-world-note", text: `The first calendar of ${this.draft.world}: others line up with it.` });
+			return;
+		}
+		const mate = mates.find((c) => c.name === this.mate) ?? mates[0];
+		this.mate = mate.name;
+		const here = todayIn(this.draft)?.day ?? 0;
+		let hereText = formatDate(this.draft, { day: here, precision: "day" });
+		let thereText = formatDate(mate, { day: convertDay(here, this.draft, mate) ?? here, precision: "day" });
+		const status = createDiv();
+		const line = (): void => {
+			const a = parseDate(this.draft, hereText);
+			const b = parseDate(mate, thereText);
+			if (!a) return void status.setText(`"${hereText}" isn't a date in this calendar.`);
+			if (!b) return void status.setText(`"${thereText}" isn't a date in ${mate.name}.`);
+			this.draft.worldOffset = offsetFor(a.day, mate, b.day);
+			status.setText(`${formatDate(this.draft, { day: a.day, precision: "day" })} here is ${formatDate(mate, { day: b.day, precision: "day" })} in ${mate.name}.`);
+		};
+		new Setting(el)
+			.setName("Lines up with")
+			.setDesc("Another calendar of this world: say one day that's the same in both.")
+			.addDropdown((d) => {
+				for (const c of mates) d.addOption(c.name, c.name);
+				d.setValue(mate.name).onChange((value) => {
+					this.mate = value;
+					this.drawLineUp(el);
+				});
+			});
+		const row = new Setting(el).setClass("ac-row").setName("Same day");
+		this.textField(row, "This calendar's date", hereText, (v) => {
+			hereText = v;
+			line();
+		}, "ac-rule");
+		this.textField(row, `Its date in ${mate.name}`, thereText, (v) => {
+			thereText = v;
+			line();
+		}, "ac-rule");
+		el.createDiv({ cls: "ac-holiday-next ac-world-status" }).appendChild(status);
+		line();
 	}
 
 	// ----------------------------------------------------------------------- time

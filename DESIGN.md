@@ -140,6 +140,19 @@ and tag. Two styles:
 Blocks also show a **day**: weekday, moons, and the events it's part of. Day numbers
 in a month or year open the day; a day's or month's title opens the level above.
 
+## Worlds
+
+Calendars of one world (`world`, matched without capitals) count the same days. Each
+holds `worldOffset`, its day 0 in the world's count, so a day converts by the two
+offsets alone (`src/calendar/world.ts`) and lining one calendar up with any other of
+its world is enough. The calendar window sets the offset from one shared day.
+
+A block's events are its calendar's, and with `other-calendars` on (the default) the
+other world calendars', converted (`worldEvents`): days shift; a month or year there
+becomes its days here; a time stays only when both count hours alike. A converted
+event keeps its calendar and its own dates (`source`), shown beside it, and a
+repeating one is expanded in its own calendar, then shifted. Moons stay per calendar.
+
 ## Views
 
 Day, week, month and year show a span of days; timelines show every event.
@@ -197,5 +210,3 @@ sample date reads and every block is valid.
 ## Not yet
 
 - Story time (goal 3): journals, quests, a moving "today".
-- Converting between two calendars of the same world (a shared day number makes it
-  possible: each calendar would say which of its days is the other's day 0).

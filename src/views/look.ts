@@ -22,6 +22,7 @@ export const LOOK_KEYS = [
 	"span-color",
 	"holiday-color",
 	"line-color",
+	"dot-color",
 	"line-width",
 	"dot-size",
 	"row-height",
@@ -87,12 +88,13 @@ export const LOOK_FIELDS: LookField[] = [
 	color("today-color", "Days", "Today", "The ring around today, and a scaled timeline's line for now.", "the theme's accent color"),
 	color("highlight-color", "Days", "Highlight", "Days with events in a year, and a note's own days in the sidebar.", "the theme's accent color, faint"),
 
-	color("event-color", "Events", "Event color", "Links to events, their dots and the edges of their bars.", "the theme's link color"),
+	color("event-color", "Events", "Event color", "Links to events, and their dots and bars unless Dot color says otherwise.", "the theme's link color"),
 	color("span-color", "Events", "Lasting events", "The bars of events that lasted, on a scaled timeline.", "the theme's accent color, faint"),
 	color("holiday-color", "Events", "Holidays", "A calendar's holidays without a color of their own.", "the theme's link color", "--ac-holidays"),
 
-	color("line-color", "Lines", "Line color", "A timeline's line, the lines between days, and the axis.", "the theme's border color"),
-	size("line-width", "Lines", "Timeline line width", "In pixels: a list timeline's line, and the rings of its dots.", 0, 12, "2 pixels"),
+	color("line-color", "Lines", "Line color", "A timeline's line, a scaled timeline's axis and marks, and the lines between days.", "the theme's border color"),
+	color("dot-color", "Lines", "Dot color", "The dots and bars of events on timelines.", "the event color", "--ac-dot-color"),
+	size("line-width", "Lines", "Timeline line width", "In pixels: a timeline's line or axis, and the rings of its dots.", 0, 12, "2 pixels"),
 	size("dot-size", "Lines", "Dot size", "In pixels: the dots of events on timelines.", 4, 40, "10 pixels"),
 	size("row-height", "Lines", "Row height", "In pixels: each row of a scaled timeline.", 16, 120, "26 pixels"),
 

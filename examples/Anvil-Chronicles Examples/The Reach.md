@@ -82,6 +82,19 @@ border-color: #c8873a
 radius: 8
 ```
 
+## Two calendars of one world
+
+The Reach's sailors keep a calendar of their own, the **Sailors' Count**: thirteen months of 28 days and a seven-day week, counted from 1 Thawmoot 600 AF. Both calendars are in the world **The Reach**, so each shows the other's events on its own days. **The Black Tide** is dated in the Sailors' Count, 5 Spindrift 442 TC, yet the Reckoning's timelines above show it in Hollowmere 1041 AF, in the middle of the siege. Here's the siege's month in the sailors' calendar:
+
+```anvil-chronicles
+view: month
+calendar: Sailors' Count
+folder: Anvil-Chronicles Examples/History of the Reach
+date: Spindrift 442 TC
+```
+
+To convert any date, use **Convert a date** from the command palette. The Anvil sidebar shows a note's date in every calendar of its world.
+
 ## This month
 
 The calendar's today is 1 Thawmoot 1042 AF. Use the arrows to step through the months.

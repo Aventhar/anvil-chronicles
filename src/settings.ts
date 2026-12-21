@@ -27,12 +27,45 @@ export interface ChroniclesData {
 	/** The calendar a note or block without one is in, by name. Empty: the first there is. */
 	defaultCalendar: string;
 	properties: PropertyNames;
+	/** What the properties Chronicles owns start with, as in every Anvil plugin. */
+	propertyPrefix: string;
+	/** Where every block's toolbar sits. */
+	toolbar: "above" | "below";
 	/** How every block looks, unless it says otherwise. Empty: the theme's look. */
 	look: Look;
 }
 
-/** The suite's own property names start with anv-, so they never meet a vault's ordinary ones. */
+/** The prefix the suite starts every property it owns with, so they never meet a vault's ordinary ones. */
+export const SUITE_PREFIX = "anv-";
+
+/** Each property's name after the prefix. */
+export const PROPERTY_ENDS: Record<keyof PropertyNames, string> = { date: "date", end: "end", calendar: "calendar", repeat: "repeat" };
+
 export const DEFAULT_PROPERTIES: PropertyNames = { date: ["anv-date"], end: ["anv-end"], calendar: ["anv-calendar"], repeat: ["anv-repeat"] };
+
+/** Why text can't start every property's name, or null when it can. Blank is allowed. */
+export function prefixProblem(prefix: string): string | null {
+	return /[:#[\]{},"'\s]/.test(prefix) || prefix.startsWith("-") ? `"${prefix}" can't start a property name.` : null;
+}
+
+/**
+ * Changes the prefix. A property whose first name is the old prefix's takes the new
+ * one first, and keeps the old one after it, still read: no note is left behind.
+ */
+export function setPropertyPrefix(data: ChroniclesData, given: string): string | null {
+	const prefix = given.trim();
+	if (prefix === data.propertyPrefix) return null;
+	const problem = prefixProblem(prefix);
+	if (problem) return problem;
+	for (const key of Object.keys(PROPERTY_ENDS) as (keyof PropertyNames)[]) {
+		const list = data.properties[key];
+		if (list[0] !== data.propertyPrefix + PROPERTY_ENDS[key]) continue;
+		const now = prefix + PROPERTY_ENDS[key];
+		data.properties[key] = [now, ...list.filter((n) => n.toLowerCase() !== now.toLowerCase())];
+	}
+	data.propertyPrefix = prefix;
+	return null;
+}
 
 /** Version 1's defaults, before the anv- prefix: still these, they become the new ones. */
 const FIRST_DEFAULTS: Omit<PropertyNames, "repeat"> = { date: ["date"], end: ["end"], calendar: ["calendar"] };
@@ -44,6 +77,8 @@ export function defaultData(): ChroniclesData {
 		folder: DEFAULT_ANVIL_FOLDER,
 		defaultCalendar: "",
 		properties: structuredClone(DEFAULT_PROPERTIES),
+		propertyPrefix: SUITE_PREFIX,
+		toolbar: "above",
 		look: {},
 	};
 }
@@ -78,6 +113,8 @@ export function loadSettings(saved: unknown): ChroniclesData {
 		calendar: names(props.calendar, DEFAULT_PROPERTIES.calendar),
 		repeat: names(props.repeat, DEFAULT_PROPERTIES.repeat),
 	};
+	if (typeof s.propertyPrefix === "string" && !prefixProblem(s.propertyPrefix)) data.propertyPrefix = s.propertyPrefix;
+	if (s.toolbar === "above" || s.toolbar === "below") data.toolbar = s.toolbar;
 	data.look = cleanLook(s.look);
 	const saidVersion = typeof s.dataVersion === "number" ? s.dataVersion : DATA_VERSION;
 	if (saidVersion < 2) {

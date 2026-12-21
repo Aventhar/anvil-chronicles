@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { exampleFiles } from "../scripts/example-files.mjs";
 import { readCalendar } from "../src/calendar/model";
-import { REACH } from "../src/calendar/samples";
+import { REACH, SAILORS } from "../src/calendar/samples";
 import { holidaysBetween, readEvent } from "../src/events/events";
 import { formatDate } from "../src/calendar/dates";
 import { yearStart } from "../src/calendar/reckon";
@@ -24,14 +24,15 @@ function frontmatter(text: string): Record<string, unknown> {
 }
 
 describe("the samples", () => {
-	it("are the guide and nineteen events", () => {
-		expect(files.filter(([path]) => path.includes("/History of the Reach/"))).toHaveLength(19);
+	it("are the guide and twenty events", () => {
+		expect(files.filter(([path]) => path.includes("/History of the Reach/"))).toHaveLength(20);
 		expect(files.some(([path]) => path === `${EXAMPLES_ROOT}/The Reach.md`)).toBe(true);
 		expect(reach.name).toBe(EXAMPLES_CALENDAR);
 	});
 
 	it("each give a date the Reckoning of the Reach can read", () => {
-		const resolve = (name: string) => (name === EXAMPLES_CALENDAR ? { name, calendar: reach } : null);
+		const sailors = readCalendar(SAILORS).calendar;
+		const resolve = (name: string) => (name === EXAMPLES_CALENDAR ? { name, calendar: reach } : name === SAILORS.name ? { name, calendar: sailors } : null);
 		for (const [path, text] of files.filter(([p]) => p.includes("/History of the Reach/"))) {
 			const result = readEvent({ path, title: path, frontmatter: frontmatter(text), tags: [] }, DEFAULT_PROPERTIES, resolve);
 			expect(result && "event" in result, `${path}: ${JSON.stringify(result)}`).toBe(true);

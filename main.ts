@@ -12,17 +12,19 @@ import { freePath, movedPath, nested } from "./src/anvil-folder";
 import { CalendarStore, StoredCalendar, calendarsFolderOf } from "./src/calendar/store";
 import { EventIndex } from "./src/events/index";
 import { ChroniclesData, loadSettings } from "./src/settings";
-import { BLOCK_LANGUAGE, readBlockSpec } from "./src/views/spec";
+import { BLOCK_LANGUAGE, readBlockSpec, writeSpecLines } from "./src/views/spec";
+import { BlockSettingsModal } from "./src/block-settings-modal";
 import { ChronicleBlock, HOVER_SOURCE } from "./src/views/render";
 import { Look, writeLookLines } from "./src/views/look";
 import { LookModal } from "./src/look-modal";
+import { ConvertModal } from "./src/convert-modal";
 import { ChroniclesSettingTab } from "./src/settings-tab";
 import { addSidebarSection } from "./src/kit/sidebar";
 import { setUpAnvilSidebar } from "./src/kit/ui/sidebar-view";
 import { chroniclesSection } from "./src/sidebar-section";
 import { EXAMPLES_CALENDAR, planExamples } from "./src/examples";
 import type { ExampleReport } from "./src/examples-modal";
-import { REACH } from "./src/calendar/samples";
+import { REACH, SAILORS } from "./src/calendar/samples";
 
 /** The sample notes, put in by the build from examples/: [path, text]. */
 declare const EXAMPLE_FILES: Array<[string, string]>;
@@ -78,7 +80,18 @@ export default class AnvilChroniclesPlugin extends Plugin {
 								palette: this.palette,
 								preview,
 								save: async (next) => {
-									if (!(await this.writeBlockLook(el, ctx, source, next))) preview(null);
+									if (!(await this.writeBlock(el, ctx, source, (body) => writeLookLines(body, next)))) preview(null);
+								},
+							}).open(),
+					},
+					reconfigure: {
+						open: (settings) =>
+							new BlockSettingsModal(this.app, {
+								settings,
+								calendars: this.calendars.all().map((s) => s.calendar),
+								defaultCalendar: this.defaultCalendar()?.calendar.name ?? "",
+								save: async (next) => {
+									await this.writeBlock(el, ctx, source, (body) => writeSpecLines(body, next));
 								},
 							}).open(),
 					},
@@ -90,6 +103,20 @@ export default class AnvilChroniclesPlugin extends Plugin {
 			id: "insert-month",
 			name: "Insert a month calendar",
 			editorCallback: (editor) => insertBlock(editor, "view: month"),
+		});
+		this.addCommand({
+			id: "convert-date",
+			name: "Convert a date",
+			callback: () => {
+				const file = this.app.workspace.getActiveFile();
+				const event = file ? this.events.get(file.path) : null;
+				const start = event ? this.calendarNamed(event.calendar) : this.defaultCalendar();
+				new ConvertModal(
+					this.app,
+					this.calendars.all().map((s) => s.calendar),
+					start?.calendar ?? null
+				).open();
+			},
 		});
 		this.addCommand({
 			id: "insert-week",
@@ -136,12 +163,20 @@ export default class AnvilChroniclesPlugin extends Plugin {
 		const files = planExamples(EXAMPLE_FILES, folder);
 		if (!files.length) throw new Error("that isn't a folder name.");
 		const { vault } = this.app;
-		let calendarAdded = false;
-		if (!this.calendars.get(EXAMPLES_CALENDAR)) {
+		const report: ExampleReport = { written: 0, kept: [], calendarsAdded: [], worldSet: false };
+		const reach = this.calendars.get(EXAMPLES_CALENDAR);
+		if (!reach) {
 			await this.calendars.create(structuredClone(REACH));
-			calendarAdded = true;
+			report.calendarsAdded.push(REACH.name);
+		} else if (!reach.calendar.world) {
+			// A Reckoning from before worlds: in the Reach's world, so the Sailors' Count lines up with it.
+			await this.calendars.save(reach.path, { ...reach.calendar, world: REACH.world, worldOffset: REACH.worldOffset });
+			report.worldSet = true;
 		}
-		const report: ExampleReport = { written: 0, kept: [], calendarAdded };
+		if (!this.calendars.get(SAILORS.name)) {
+			await this.calendars.create(structuredClone(SAILORS));
+			report.calendarsAdded.push(SAILORS.name);
+		}
 		for (const file of files) {
 			const path = normalizePath(file.path);
 			if (vault.getAbstractFileByPath(path)) {
@@ -170,6 +205,11 @@ export default class AnvilChroniclesPlugin extends Plugin {
 		return this.data.look;
 	}
 
+	/** Where every block's toolbar sits; a change redraws blocks as a change of look does. */
+	toolbarPlace(): "above" | "below" {
+		return this.data.toolbar;
+	}
+
 	onLookChange(callback: () => void): () => void {
 		this.lookListeners.add(callback);
 		return () => this.lookListeners.delete(callback);
@@ -190,11 +230,15 @@ export default class AnvilChroniclesPlugin extends Plugin {
 	 * Writes a look into a block's lines in its note, if the block is still where it
 	 * was drawn from and as it was. Returns whether it was written.
 	 */
-	private async writeBlockLook(el: HTMLElement, ctx: MarkdownPostProcessorContext, source: string, look: Look): Promise<boolean> {
+	/**
+	 * Writes a block's lines anew, if they're still as drawn: its style, from the style
+	 * window, or its settings, from the settings window.
+	 */
+	private async writeBlock(el: HTMLElement, ctx: MarkdownPostProcessorContext, source: string, edit: (body: string) => string): Promise<boolean> {
 		const info = ctx.getSectionInfo(el);
 		const file = this.app.vault.getFileByPath(ctx.sourcePath);
 		if (!info || !file) {
-			new Notice("This block can't be changed from here. Add the style lines to the block in its note.");
+			new Notice("This block can't be changed from here. Change its lines in its note.");
 			return false;
 		}
 		const trim = (text: string): string => text.replace(/\s+$/, "");
@@ -204,11 +248,11 @@ export default class AnvilChroniclesPlugin extends Plugin {
 			const body = lines.slice(info.lineStart + 1, info.lineEnd).join("\n");
 			const fenced = lines[info.lineStart]?.includes(BLOCK_LANGUAGE) && /^\s*(```|~~~)/.test(lines[info.lineEnd] ?? "");
 			if (!fenced || trim(body) !== trim(source)) return data;
-			const next = writeLookLines(body, look);
+			const next = edit(body);
 			written = true;
 			return [...lines.slice(0, info.lineStart + 1), ...(next ? next.split("\n") : []), ...lines.slice(info.lineEnd)].join("\n");
 		});
-		if (!written) new Notice("The block changed while its style window was open: its style wasn't saved. Try again.");
+		if (!written) new Notice("The block changed while its window was open, so nothing was saved. Try again.");
 		return written;
 	}
 

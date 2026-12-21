@@ -12,7 +12,9 @@ export interface ExampleReport {
 	/** Files left as they were, because something was already at that path. */
 	kept: string[];
 	/** Whether the Reckoning of the Reach was added, the vault not having it. */
-	calendarAdded: boolean;
+	calendarsAdded: string[];
+	/** Whether the vault's own Reckoning of the Reach was put in the Reach's world, to line up with the Sailors' Count. */
+	worldSet: boolean;
 }
 
 export interface ExampleInstaller {
@@ -125,6 +127,7 @@ function describe(report: ExampleReport, folder: string): string {
 	const notes = report.written === 1 ? "1 note" : `${report.written} notes`;
 	const parts = [`Installed the samples in ${folder}: ${notes} written`];
 	if (report.kept.length) parts.push(`${report.kept.length} already there and kept`);
-	if (report.calendarAdded) parts.push("the Reckoning of the Reach added to your calendars");
+	if (report.calendarsAdded.length) parts.push(`${report.calendarsAdded.join(" and ")} added to your calendars`);
+	if (report.worldSet) parts.push("your Reckoning of the Reach put in the world The Reach");
 	return `${parts.join("; ")}.`;
 }

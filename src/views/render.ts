@@ -7,14 +7,14 @@
  */
 
 import { makeReorderable } from "../kit/ui/reorder";
-import { App, Keymap, MarkdownRenderChild, setIcon } from "obsidian";
+import { App, Keymap, MarkdownRenderChild, Menu, setIcon } from "obsidian";
 import type { Calendar, Moon } from "../calendar/model";
 import type { CalendarStore, StoredCalendar } from "../calendar/store";
 import { formatDate, formatRange, ordinal, parseDate, spanOf, todayIn } from "../calendar/dates";
 import { PHASE_NAMES, fromDay, monthLength, moonPhase, phaseIndex, toDay, weekdayOf, yearStart } from "../calendar/reckon";
 import type { EventIndex } from "../events/index";
-import { ChronicleEvent, EventFilter, byTime, eventsBetween, matchesFilter, occurrencesBetween } from "../events/events";
-import { BlockSpec, BlockView } from "./spec";
+import { ChronicleEvent, EventFilter, byTime, eventsBetween, matchesFilter, occurrencesBetween, ownWhen, worldEvents } from "../events/events";
+import { BlockSettings, BlockSpec, BlockView, TimelineStyle } from "./spec";
 import { packRows, ticksFor } from "./scale";
 import { MonthPage, columnsOf, festivalDays, lengthInWords, monthWeeks, pageOf, pagesOf, stepPage, weekSpan } from "./layout";
 import { COMPACT_KEYS, Look, lookNumber, lookVariables } from "./look";
@@ -31,6 +31,15 @@ export interface ViewHost {
 	look(): Look;
 	/** Called when the vault's look changes; returns what stops it. */
 	onLookChange(callback: () => void): () => void;
+	/** Where a block's toolbar sits: above it or below it. */
+	toolbarPlace(): ToolbarPlace;
+}
+
+export type ToolbarPlace = "above" | "below";
+
+/** A block's settings, to change: the button that opens its settings window. */
+export interface Reconfigure {
+	open(settings: BlockSettings): void;
 }
 
 /** A block's own look, to change: the button that opens its style window. */
@@ -51,6 +60,8 @@ export interface BlockOptions {
 	onMove?: (view: BlockView, day: number) => void;
 	/** A button to change how the block looks; none in the sidebar. */
 	restyle?: Restyle;
+	/** A button to change the block's settings; none in the sidebar. */
+	reconfigure?: Reconfigure;
 }
 
 /** The scaled timeline's height per row of events, in pixels, unless its look says. */
@@ -71,6 +82,13 @@ export class ChronicleBlock extends MarkdownRenderChild {
 	private resize: ResizeObserver | null = null;
 	/** A look shown while the style window is open, over the block's own. */
 	private preview: Look | null = null;
+	/** How a timeline is drawn here: the block's, until the toolbar changes it. */
+	private style: TimelineStyle;
+	/** Whether holidays and other calendars' events show: the block's, until the toolbar changes them. */
+	private holidays: boolean;
+	private others: boolean;
+	/** The toolbar, while it's being filled; null in the sidebar. */
+	private toolbarEl: HTMLElement | null = null;
 
 	constructor(
 		containerEl: HTMLElement,
@@ -81,6 +99,9 @@ export class ChronicleBlock extends MarkdownRenderChild {
 	) {
 		super(containerEl);
 		this.view = spec.view;
+		this.style = spec.style;
+		this.holidays = spec.holidays;
+		this.others = spec.others;
 	}
 
 	onload(): void {
@@ -113,18 +134,10 @@ export class ChronicleBlock extends MarkdownRenderChild {
 		root.setCssProps(lookVariables(this.host.look(), look, this.options.compact ? COMPACT_KEYS : undefined));
 		if (look["border-color"] ?? this.host.look()["border-color"]) root.addClass("has-border");
 		if ((look.background ?? this.host.look().background) || (look.padding ?? this.host.look().padding)) root.addClass("has-frame");
-		const restyle = this.options.restyle;
-		if (restyle) {
-			const button = root.createEl("button", { cls: "clickable-icon ac-restyle", attr: { "aria-label": "Change how this block looks" } });
-			setIcon(button, "paintbrush");
-			button.addEventListener("click", () =>
-				restyle.open(this.spec.look, (preview) => {
-					this.preview = preview;
-					this.render();
-				})
-			);
-		}
-		if (this.spec.title) root.createDiv({ cls: "ac-block-title", text: this.spec.title });
+		// A strip with the title and the toolbar, above or below; in the sidebar, the title alone.
+		const strip = this.options.compact ? null : root.createDiv({ cls: "ac-strip" });
+		if (this.spec.title) (strip ?? root).createDiv({ cls: "ac-block-title", text: this.spec.title });
+		this.toolbarEl = strip ? strip.createDiv({ cls: "ac-toolbar" }) : null;
 		if (this.spec.problems.length) {
 			const list = root.createEl("ul", { cls: "ac-problems" });
 			for (const problem of this.spec.problems) list.createEl("li", { text: problem });
@@ -137,18 +150,23 @@ export class ChronicleBlock extends MarkdownRenderChild {
 					? `No calendar is named "${this.spec.calendar}". Calendars are in Anvil-Chronicles' settings.`
 					: "There's no calendar yet. Add one in Settings → Anvil-Chronicles.";
 			root.createDiv({ cls: "ac-empty", text: message });
+			this.finishToolbar(root, strip, null);
 			return;
 		}
 		const calendar = stored.calendar;
-		const filter: EventFilter = { calendar: calendar.name, folders: this.spec.folders, tags: this.spec.tags };
-		const events = this.host.events
-			.all()
-			.filter((e) => matchesFilter(e, filter))
-			.sort(byTime);
+		const filter = (e: ChronicleEvent): EventFilter => ({ calendar: e.calendar, folders: this.spec.folders, tags: this.spec.tags });
+		// Its own events, and those of the other calendars of its world, converted.
+		const events = worldEvents(
+			calendar,
+			this.host.events.all().filter((e) => matchesFilter(e, filter(e))),
+			(name) => this.host.calendars.get(name)?.calendar ?? null,
+			this.others
+		).sort(byTime);
 		if (this.focus === null) this.focus = this.startDay(calendar, events);
 		if (this.options.switcher) this.switcher(root);
+		this.fillToolbar(calendar);
 		// Day, month and year show each time a repeating event falls, and the holidays.
-		const each = (from: number, to: number): ChronicleEvent[] => occurrencesBetween(calendar, events, from, to, this.spec.holidays);
+		const each = (from: number, to: number): ChronicleEvent[] => occurrencesBetween(calendar, events, from, to, this.holidays);
 		const focus = this.focus;
 		if (this.view === "day") this.renderDay(root, calendar, each(focus, focus + 1), focus);
 		else if (this.view === "week") {
@@ -161,8 +179,133 @@ export class ChronicleBlock extends MarkdownRenderChild {
 			const year = fromDay(calendar, focus).year;
 			this.renderYear(root, calendar, each(yearStart(calendar, year), yearStart(calendar, year + 1)), focus);
 		}
-		else if (this.spec.style === "scale") this.renderScale(root, calendar, events);
+		else if (this.style === "scale") this.renderScale(root, calendar, events);
 		else this.renderTimeline(root, calendar, events);
+		this.finishToolbar(root, strip, calendar);
+	}
+
+	// -------------------------------------------------------------------- toolbar
+
+	/** A toolbar button, with its id for the order the person drags the buttons into. */
+	private tool(id: string, icon: string, label: string, run: (evt: MouseEvent) => void, text?: string): HTMLElement | null {
+		const bar = this.toolbarEl;
+		if (!bar) return null;
+		const b = bar.createEl("button", { cls: "clickable-icon ac-tool", attr: { "aria-label": label } });
+		b.dataset.anvilItem = id;
+		if (text) {
+			b.addClass("has-text");
+			b.createSpan({ text });
+		}
+		setIcon(b.createSpan({ cls: "ac-tool-icon" }), icon);
+		b.addEventListener("click", run);
+		return b;
+	}
+
+	/** The buttons every view has: the view, what shows, today; the style and settings last. */
+	private fillToolbar(calendar: Calendar): void {
+		if (!this.toolbarEl) return;
+		const viewName = this.view === "timeline" ? (this.style === "scale" ? "Timeline to scale" : "Timeline") : this.view[0].toUpperCase() + this.view.slice(1);
+		this.tool(
+			"view",
+			"chevron-down",
+			"Show this block as another view, until the note is opened again",
+			(evt) => {
+				const menu = new Menu();
+				const pick = (title: string, view: BlockView, style?: TimelineStyle): void => {
+					menu.addItem((item) =>
+						item
+							.setTitle(title)
+							.setChecked(this.view === view && (!style || this.style === style))
+							.onClick(() => {
+								if (style) this.style = style;
+								this.go(view, this.focus ?? 0);
+							})
+					);
+				};
+				pick("Day", "day");
+				pick("Week", "week");
+				pick("Month", "month");
+				pick("Year", "year");
+				menu.addSeparator();
+				pick("Timeline", "timeline", "list");
+				pick("Timeline to scale", "timeline", "scale");
+				menu.showAtMouseEvent(evt);
+			},
+			viewName
+		);
+		const today = todayIn(calendar);
+		if (today && !(this.view === "timeline" && this.style === "list")) {
+			this.tool("today", "calendar-check", "Go to today", () => {
+				if (this.view === "timeline") {
+					const w = this.window;
+					if (!w) return;
+					const half = (w.end - w.start) / 2;
+					this.window = { start: today.day + 0.5 - half, end: today.day + 0.5 + half };
+					this.render();
+				} else this.step(today.day);
+			});
+		}
+		this.tool("show", "eye", "What shows", (evt) => {
+			const menu = new Menu();
+			if (this.view !== "timeline") {
+				menu.addItem((item) =>
+					item
+						.setTitle("Holidays")
+						.setChecked(this.holidays)
+						.onClick(() => {
+							this.holidays = !this.holidays;
+							this.render();
+						})
+				);
+			}
+			menu.addItem((item) =>
+				item
+					.setTitle("Other calendars' events")
+					.setChecked(this.others)
+					.onClick(() => {
+						this.others = !this.others;
+						this.render();
+					})
+			);
+			menu.showAtMouseEvent(evt);
+		});
+	}
+
+	/** Adds the style and settings buttons, puts the buttons in the person's order, and the strip in its place. */
+	private finishToolbar(root: HTMLElement, strip: HTMLElement | null, calendar: Calendar | null): void {
+		const bar = this.toolbarEl;
+		this.toolbarEl = null;
+		if (!strip || !bar) return;
+		const restyle = this.options.restyle;
+		if (restyle) {
+			const add = (id: string, icon: string, label: string, run: () => void): void => {
+				const b = bar.createEl("button", { cls: "clickable-icon ac-tool", attr: { "aria-label": label } });
+				b.dataset.anvilItem = id;
+				setIcon(b.createSpan({ cls: "ac-tool-icon" }), icon);
+				b.addEventListener("click", run);
+			};
+			add("style", "paintbrush", "Change how this block looks", () =>
+				restyle.open(this.spec.look, (preview) => {
+					this.preview = preview;
+					this.render();
+				})
+			);
+			const reconfigure = this.options.reconfigure;
+			if (reconfigure) add("settings", "settings-2", "Block settings: what it shows, and where", () => reconfigure.open(this.settingsNow()));
+		}
+		if (!calendar && !bar.childElementCount) bar.remove();
+		// In the order the person dragged them into, the same on every block.
+		else makeReorderable(this.host.app, bar, "anvil-chronicles.block-toolbar");
+		if (this.host.toolbarPlace() === "below") {
+			root.append(strip);
+			root.addClass("ac-strip-below");
+		}
+	}
+
+	/** The block's settings as written, with what the toolbar changed: what its settings window starts from. */
+	private settingsNow(): BlockSettings {
+		const { look: _look, problems: _problems, ...written } = this.spec;
+		return { ...written, view: this.view, style: this.style, holidays: this.holidays, others: this.others };
 	}
 
 	/** Day, Month and Year, to switch between, the one shown pressed. */
@@ -232,7 +375,8 @@ export class ChronicleBlock extends MarkdownRenderChild {
 		}
 		button("chevron-right", `Next ${unit}`, () => step(1));
 		const today = todayIn(calendar);
-		if (today) {
+		// A block with a toolbar has Today there.
+		if (today && !this.toolbarEl) {
 			const b = head.createEl("button", { cls: "ac-today", text: "Today" });
 			b.addEventListener("click", () => this.step(today.day));
 		}
@@ -312,7 +456,7 @@ export class ChronicleBlock extends MarkdownRenderChild {
 		const here = events.filter((e) => e.from <= day && e.to > day);
 		if (!here.length) return;
 		cell.addClass("has-events");
-		cell.setAttr("title", here.map((e) => e.title).join("\n"));
+		cell.setAttr("title", here.map(titleWithOwnDate).join("\n"));
 		const list = cell.createEl("ul", { cls: "ac-day-events" });
 		for (const event of here.slice(0, most)) {
 			const item = list.createEl("li", { cls: event.end ? "is-span" : "" });
@@ -420,7 +564,7 @@ export class ChronicleBlock extends MarkdownRenderChild {
 		const here = events.filter((e) => isDayEvent(e) && e.from <= day && e.to > day);
 		if (!here.length) return;
 		cell.addClass("has-events");
-		cell.setAttr("title", here.map((e) => e.title).join("\n"));
+		cell.setAttr("title", here.map(titleWithOwnDate).join("\n"));
 	}
 
 	// ------------------------------------------------------------------- timeline
@@ -458,6 +602,7 @@ export class ChronicleBlock extends MarkdownRenderChild {
 			this.link(what, event);
 			if (event.end) what.createSpan({ cls: "ac-length", text: lengthInWords(calendar, event.to - event.from) });
 			if (event.repeat) what.createSpan({ cls: "ac-repeats", text: event.repeat.text });
+			if (event.source) what.createSpan({ cls: "ac-own-date", text: ownWhen(event) });
 		}
 	}
 
@@ -482,7 +627,6 @@ export class ChronicleBlock extends MarkdownRenderChild {
 		const fit = { start: first - pad, end: last + pad };
 		this.window ??= { ...fit };
 
-		const tools = root.createDiv({ cls: "ac-scale-tools" });
 		const frame = root.createDiv({ cls: "ac-scale" });
 		const draw = (): void => this.drawScale(frame, calendar, shown);
 		const zoom = (factor: number, at = 0.5): void => {
@@ -493,32 +637,24 @@ export class ChronicleBlock extends MarkdownRenderChild {
 			this.window = { start: center - span * at, end: center + span * (1 - at) };
 			draw();
 		};
-		const button = (icon: string, label: string, run: () => void): void => {
-			const b = tools.createEl("button", { cls: "clickable-icon", attr: { "aria-label": label } });
-			b.dataset.anvilItem = icon;
-			setIcon(b, icon);
-			b.addEventListener("click", run);
-		};
-		button("zoom-out", "Zoom out", () => zoom(2));
-		button("zoom-in", "Zoom in", () => zoom(0.5));
-		button("maximize-2", "Show every event", () => {
-			this.window = { ...fit };
-			draw();
-		});
-		const today = todayIn(calendar);
-		if (today) {
-			const b = tools.createEl("button", { cls: "ac-today", text: "Today" });
-			b.dataset.anvilItem = "today";
-			b.addEventListener("click", () => {
-				const w = this.window ?? fit;
-				const half = (w.end - w.start) / 2;
-				this.window = { start: today.day + 0.5 - half, end: today.day + 0.5 + half };
-				draw();
-			});
+		// In the block's toolbar, after the view and before what shows.
+		const before = this.toolbarEl?.querySelector<HTMLElement>('[data-anvil-item="show"]') ?? null;
+		for (const [icon, label, run] of [
+			["zoom-out", "Zoom out", () => zoom(2)],
+			["zoom-in", "Zoom in", () => zoom(0.5)],
+			[
+				"maximize-2",
+				"Show every event",
+				() => {
+					this.window = { ...fit };
+					draw();
+				},
+			],
+		] as const) {
+			const b = this.tool(icon, icon, label, run);
+			if (b && before) before.before(b);
 		}
-		tools.createSpan({ cls: "ac-scale-hint", text: "Drag to move; Ctrl or Cmd and scroll to zoom." });
-		// In the order the person dragged them into, the same on every timeline.
-		makeReorderable(this.host.app, tools, "anvil-chronicles.timeline-tools");
+		root.createDiv({ cls: "ac-scale-hint", text: "Drag to move; Ctrl or Cmd and scroll to zoom." });
 
 		// Ctrl or Cmd with the wheel, or a pinch, zooms where the pointer is; sideways, moves.
 		frame.addEventListener(
@@ -676,6 +812,7 @@ export class ChronicleBlock extends MarkdownRenderChild {
 			const item = list.createEl("li", { cls: isDayEvent(event) ? "" : "is-broad" });
 			this.link(item, event);
 			item.createSpan({ cls: "ac-when", text: event.repeat ? repeatWords(event) : whenText(calendar, event) });
+			if (event.source) item.createSpan({ cls: "ac-own-date", text: ownWhen(event) });
 		}
 	}
 
@@ -735,6 +872,9 @@ function emptyText(calendar: Calendar, property: string): string {
 function whenText(calendar: Calendar, event: ChronicleEvent): string {
 	return event.end ? formatRange(calendar, event.start, event.end) : formatDate(calendar, event.start);
 }
+
+/** An event's name, and for one of another calendar, its date there. */
+const titleWithOwnDate = (event: ChronicleEvent): string => (event.source ? `${event.title} (${ownWhen(event)})` : event.title);
 
 /** How a repeating event repeats, and for "every year", how many years it's been: "every year · 32nd". */
 function repeatWords(event: ChronicleEvent): string {

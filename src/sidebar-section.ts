@@ -10,7 +10,8 @@ import { SIDEBAR_ORDER, SidebarNote, SidebarSection } from "./kit/sidebar";
 import type { StoredCalendar } from "./calendar/store";
 import { formatDate, formatRange, todayIn } from "./calendar/dates";
 import { yearStart } from "./calendar/reckon";
-import { ChronicleEvent, byTime } from "./events/events";
+import { ChronicleEvent, byTime, convertEvent, whenIn, worldEvents } from "./events/events";
+import { sameWorld, shiftBetween } from "./calendar/world";
 import { lengthInWords } from "./views/layout";
 import { BlockSpec, BlockView } from "./views/spec";
 import { ChronicleBlock, HOVER_SOURCE, ViewHost } from "./views/render";
@@ -74,6 +75,7 @@ export function chroniclesSection(host: ChroniclesSectionHost): SidebarSection {
 					to: "",
 					title: "",
 					holidays: true,
+					others: true,
 					look: {},
 					problems: [],
 				};
@@ -128,6 +130,19 @@ function drawSummary(
 		if (event.end) facts.push(lengthInWords(calendar, event.to - event.from));
 		if (event.repeat) facts.push(`repeats ${event.repeat.text}`);
 		el.createDiv({ cls: "ac-side-facts", text: facts.join(" · ") });
+		// The same days in the other calendars of its world.
+		const others = host.calendars.all().filter((s) => s.calendar !== calendar && sameWorld(s.calendar, calendar));
+		if (others.length) {
+			const list = el.createEl("ul", { cls: "ac-side-worlds" });
+			for (const other of others) {
+				const shift = shiftBetween(calendar, other.calendar);
+				if (shift === null) continue;
+				const there = convertEvent(event, calendar, other.calendar, shift);
+				const li = list.createEl("li");
+				li.createSpan({ cls: "ac-side-world-name", text: other.calendar.name });
+				li.createSpan({ text: whenIn(other.calendar, there.start, there.end) });
+			}
+		}
 		return;
 	}
 	if (problem) {
@@ -157,10 +172,8 @@ function drawAround(el: HTMLElement, host: ChroniclesSectionHost, event: Chronic
 	if (!event) return;
 	const stored = host.calendarNamed(event.calendar);
 	if (!stored) return;
-	const all = host.events
-		.all()
-		.filter((e) => e.calendar.toLowerCase() === event.calendar.toLowerCase())
-		.sort(byTime);
+	// Its calendar's events, and the other calendars' of its world, converted.
+	const all = worldEvents(stored.calendar, host.events.all(), (name) => host.calendars.get(name)?.calendar ?? null).sort(byTime);
 	const at = all.findIndex((e) => e.path === event.path);
 	if (at < 0) return;
 	const before = all.slice(Math.max(0, at - AROUND), at);
@@ -172,7 +185,7 @@ function drawAround(el: HTMLElement, host: ChroniclesSectionHost, event: Chronic
 		const li = list.createEl("li", { cls: own ? "is-own" : "" });
 		if (own) li.createSpan({ cls: "ac-side-own", text: e.title });
 		else link(host.app, li, e, sourcePath);
-		li.createSpan({ cls: "ac-when", text: e.end ? formatRange(stored.calendar, e.start, e.end) : formatDate(stored.calendar, e.start) });
+		li.createSpan({ cls: "ac-when", text: whenIn(stored.calendar, e.start, e.end) });
 	};
 	for (const e of before) item(e);
 	item(event, true);
