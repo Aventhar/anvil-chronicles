@@ -116,6 +116,22 @@ function festivalDaysBefore(calendar: Calendar, year: number): number {
  * week, or a calendar without weeks.
  */
 export function weekdayOf(calendar: Calendar, day: number): number | null {
+	const count = weekCount(calendar, day);
+	return count === null ? null : mod(count, calendar.weekdays.length);
+}
+
+/**
+ * Which week a day is in, counted from the week of year 1's first day: weeks run on
+ * across festival days, which belong to none. Null for a festival day, or a calendar
+ * without weeks.
+ */
+export function weekOf(calendar: Calendar, day: number): number | null {
+	const count = weekCount(calendar, day);
+	return count === null ? null : Math.floor(count / calendar.weekdays.length);
+}
+
+/** Week days counted from the start of year 1's first week; null outside any week. */
+function weekCount(calendar: Calendar, day: number): number | null {
 	if (!calendar.weekdays.length) return null;
 	const date = fromDay(calendar, day);
 	if (calendar.months[date.month].festival) return null;
@@ -123,7 +139,7 @@ export function weekdayOf(calendar: Calendar, day: number): number | null {
 	for (let m = 0; m < date.month; m++) {
 		if (calendar.months[m].festival) festivals += monthLength(calendar, date.year, m);
 	}
-	return mod(calendar.firstWeekday + day - festivals, calendar.weekdays.length);
+	return calendar.firstWeekday + day - festivals;
 }
 
 /** An era and the year in it. */

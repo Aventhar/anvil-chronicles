@@ -65,6 +65,23 @@ folder: Anvil-Chronicles Examples/History of the Reach
 date: Reaping 1041 AF
 ```
 
+## A week, in a style of its own
+
+The week of the Spring Muster. A block can set how it looks with lines of its own: point at it and select the paintbrush to change them without typing. What a block leaves out follows **Settings → Anvil-Chronicles → Style**.
+
+```anvil-chronicles
+view: week
+calendar: Reckoning of the Reach
+folder: Anvil-Chronicles Examples/History of the Reach
+date: 10 Thawmoot 1042 AF
+heading-color: #c8873a
+event-color: #c8873a
+header-background: rgba(200, 135, 58, 0.15)
+cell-height: 120
+border-color: #c8873a
+radius: 8
+```
+
 ## This month
 
 The calendar's today is 1 Thawmoot 1042 AF. Use the arrows to step through the months.
@@ -73,6 +90,19 @@ The calendar's today is 1 Thawmoot 1042 AF. Use the arrows to step through the m
 view: month
 calendar: Reckoning of the Reach
 folder: Anvil-Chronicles Examples/History of the Reach
+```
+
+## Birthdays, fairs and holidays
+
+A note can repeat. **Birth of Queen Aldis** has `anv-repeat: every year`, so each Seedwake shows her birthday, with how many years it's been. **The Harbor Fair** repeats `every 3 years`. A timeline shows each of them once, on its own date.
+
+The Reckoning also keeps holidays of its own, with no note behind them: Founding Day (1 Thawmoot), Muster Day (2nd Marketday of Thawmoot), Varn's Vigil (first full Varn of the year) and the Grand Moot (Turning, every 7 years from 1036). They're in **Settings → Anvil-Chronicles → Calendars**, under Holidays.
+
+```anvil-chronicles
+view: year
+calendar: Reckoning of the Reach
+folder: Anvil-Chronicles Examples/History of the Reach
+date: 1042 AF
 ```
 
 ## Today

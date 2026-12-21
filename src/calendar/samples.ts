@@ -90,6 +90,13 @@ export const REACH = {
 		{ name: "Varn", cycle: 32, shift: 3, color: "#d9d2bd" },
 		{ name: "Sella", cycle: 11.5, shift: 0, color: "#9fb7c9" },
 	],
+	// Holidays by rule: a day of a month, a weekday, a moon, and one every seven years.
+	holidays: [
+		{ name: "Founding Day", when: "1 Thawmoot" },
+		{ name: "Muster Day", when: "2nd Marketday of Thawmoot" },
+		{ name: "Varn's Vigil", when: "first full Varn of the year", color: "#b9a77a" },
+		{ name: "Grand Moot", when: "Turning every 7 years from 1036 AF" },
+	],
 	hoursPerDay: 24,
 	minutesPerHour: 60,
 	format: "{d} {month} {y} {era}",

@@ -8,6 +8,7 @@ import { App, ButtonComponent, Modal, Setting } from "obsidian";
 import { Calendar, readCalendar, writeCalendar } from "./calendar/model";
 import { formatDate, todayIn } from "./calendar/dates";
 import { yearLength } from "./calendar/reckon";
+import { parseRepeat, repeatDays } from "./calendar/repeat";
 import { ColorPickerModal } from "./kit/ui/color-picker";
 import type { PaletteStore } from "./kit/palette-store";
 
@@ -52,6 +53,7 @@ export class CalendarModal extends Modal {
 		this.drawLeap(el);
 		this.drawEras(el);
 		this.drawMoons(el);
+		this.drawHolidays(el);
 		this.drawTime(el);
 		this.drawButtons(el);
 		this.summarize();
@@ -291,6 +293,62 @@ export class CalendarModal extends Modal {
 			this.rowButtons(row, this.draft.moons, i, null, false);
 		});
 		this.addButton(group, "Add a moon", () => this.draft.moons.push({ name: "Moon", cycle: 29.5, shift: 0 }));
+	}
+
+	// ------------------------------------------------------------------- holidays
+
+	private drawHolidays(el: HTMLElement): void {
+		const group = this.section(
+			el,
+			"Holidays",
+			"Days the calendar keeps, by a rule: 15 Seedwake, 2nd Marketday of Thawmoot, last full moon of the year, every 4 years from 1040. Birthdays and other days of your own go in notes, with the anv-repeat property."
+		);
+		this.draft.holidays.forEach((holiday, i) => {
+			const row = new Setting(group).setClass("ac-row").setClass("ac-holiday-row");
+			const next = group.createDiv({ cls: "ac-holiday-next" });
+			const showNext = (): void => next.setText(this.nextHoliday(holiday.when));
+			this.textField(row, "Name", holiday.name, (v) => (holiday.name = v), "ac-short");
+			this.textField(row, "When", holiday.when, (v) => {
+				holiday.when = v;
+				showNext();
+			}, "ac-rule");
+			this.numberField(row, "Days", holiday.days ?? 1, (v) => {
+				if (v > 1) holiday.days = v;
+				else delete holiday.days;
+			});
+			const swatch = row.controlEl.createEl("button", { cls: "ac-swatch", attr: { "aria-label": "Color" } });
+			swatch.style.setProperty("--ac-swatch", holiday.color ?? "var(--text-accent)");
+			swatch.addEventListener("click", () =>
+				new ColorPickerModal(
+					this.app,
+					`${holiday.name}: color`,
+					holiday.color ?? null,
+					(color) => {
+						holiday.color = color;
+						swatch.style.setProperty("--ac-swatch", color);
+					},
+					{ palette: this.palette, themeColors: false }
+				).open()
+			);
+			this.rowButtons(row, this.draft.holidays, i, null);
+			// The next line follows its row.
+			row.settingEl.after(next);
+			showNext();
+		});
+		this.addButton(group, "Add a holiday", () => this.draft.holidays.push({ name: "Holiday", when: "" }));
+	}
+
+	/** When a holiday next falls, from today or year 1, in words; or what's wrong with its rule. */
+	private nextHoliday(when: string): string {
+		if (!when.trim()) return "Say when it falls.";
+		const { calendar } = readCalendar(writeCalendar(this.draft), this.draft.name);
+		const read = parseRepeat(calendar, when, { anchored: false });
+		if ("problem" in read) return read.problem;
+		const from = todayIn(calendar)?.day ?? 0;
+		const span = Math.max(...[1, 2, 3, 4].map((y) => yearLength(calendar, y))) * (read.repeat.unit === "year" ? read.repeat.every + 1 : 2);
+		const [day] = repeatDays(calendar, read.repeat, null, from, from + span);
+		if (day === undefined) return "It falls on no day soon.";
+		return `Next: ${formatDate(calendar, { day, precision: "day" })}.`;
 	}
 
 	// ----------------------------------------------------------------------- time

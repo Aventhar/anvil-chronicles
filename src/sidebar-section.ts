@@ -73,6 +73,8 @@ export function chroniclesSection(host: ChroniclesSectionHost): SidebarSection {
 					from: "",
 					to: "",
 					title: "",
+					holidays: true,
+					look: {},
 					problems: [],
 				};
 				block = new ChronicleBlock(calendarEl.createDiv(), host, spec, file?.path ?? "", {
@@ -124,6 +126,7 @@ function drawSummary(
 		el.createDiv({ cls: "ac-side-when", text: event.end ? formatRange(calendar, event.start, event.end) : formatDate(calendar, event.start) });
 		const facts = [calendar.name];
 		if (event.end) facts.push(lengthInWords(calendar, event.to - event.from));
+		if (event.repeat) facts.push(`repeats ${event.repeat.text}`);
 		el.createDiv({ cls: "ac-side-facts", text: facts.join(" · ") });
 		return;
 	}

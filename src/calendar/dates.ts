@@ -28,7 +28,7 @@ export function spanOf(calendar: Calendar, moment: Moment): { start: number; end
 const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Finds the longest of `names` in `text` as whole words; returns its index and the text without it. */
-function takeName(text: string, names: Array<[string, number]>): { index: number; rest: string } | null {
+export function takeName(text: string, names: Array<[string, number]>): { index: number; rest: string } | null {
 	const sorted = names.filter(([n]) => n).sort((a, b) => b[0].length - a[0].length);
 	for (const [name, index] of sorted) {
 		const pattern = new RegExp(`(^|[^\\p{L}\\p{N}])${escape(name.toLowerCase())}(?=$|[^\\p{L}\\p{N}])`, "u");
@@ -119,7 +119,8 @@ export function parseDate(calendar: Calendar, input: string): Moment | null {
 	}
 	if (numbers.length === 0 || numbers.length > 2) return null;
 	// Day and year: the day comes first, unless the first number is too large to be one.
-	const yearNumber = numbers.length === 1 || numbers[0] > calendar.months[month].days ? numbers[0] : numbers[1];
+	const longest = calendar.months[month].days + calendar.leap.filter((r) => r.month === month).reduce((a, r) => a + r.days, 0);
+	const yearNumber = numbers.length === 1 || numbers[0] > longest ? numbers[0] : numbers[1];
 	const year = internalYear(calendar, yearNumber, era);
 	if (numbers.length === 1) {
 		// A one-day festival needs no day: "Lanternfall 1042" is a day.

@@ -1,0 +1,90 @@
+/**
+ * A block's style window: its look's fields, grouped, over the vault's look. The block
+ * shows each change as it's made; Save writes the look into the block's lines, Cancel
+ * puts the block back as it was.
+ */
+
+import { App, ButtonComponent, Modal, Setting } from "obsidian";
+import type { PaletteStore } from "./kit/palette-store";
+import { lookRows } from "./look-fields";
+import { LOOK_GROUPS, Look } from "./views/look";
+
+export interface LookModalOptions {
+	/** The block's look now. */
+	look: Look;
+	/** The vault's, which the block's unset fields follow. */
+	vault: Look;
+	fonts: () => string[];
+	palette: PaletteStore | null;
+	/** Shows a look on the block while the window is open; null puts the block's own back. */
+	preview: (look: Look | null) => void;
+	save: (look: Look) => Promise<void>;
+}
+
+export class LookModal extends Modal {
+	private draft: Look;
+	private saved = false;
+
+	constructor(
+		app: App,
+		private options: LookModalOptions
+	) {
+		super(app);
+		this.draft = { ...options.look };
+	}
+
+	onOpen(): void {
+		this.modalEl.addClass("anvil-chronicles-modal", "ac-look-modal");
+		this.titleEl.setText("Block style");
+		this.draw();
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+		if (!this.saved) this.options.preview(null);
+	}
+
+	private draw(): void {
+		const el = this.contentEl;
+		const scroll = el.scrollTop;
+		el.empty();
+		el.createDiv({
+			cls: "setting-item-description ac-look-intro",
+			text: "How this block looks. What you leave unset follows the vault's style, in Settings → Anvil-Chronicles → Style. It's saved as lines in the block.",
+		});
+		const rows = lookRows({
+			app: this.app,
+			look: this.draft,
+			under: this.options.vault,
+			fonts: this.options.fonts,
+			palette: this.options.palette,
+			changed: (redraw) => {
+				this.options.preview({ ...this.draft });
+				if (redraw) this.draw();
+			},
+		});
+		for (const group of LOOK_GROUPS) {
+			new Setting(el).setName(group).setHeading();
+			for (const row of rows.filter((r) => r.field.group === group)) {
+				const setting = new Setting(el).setName(row.name).setDesc(row.desc);
+				row.render(setting);
+			}
+		}
+		const buttons = el.createDiv({ cls: "modal-button-container" });
+		new ButtonComponent(buttons).setButtonText("Clear all").onClick(() => {
+			this.draft = {};
+			this.options.preview({});
+			this.draw();
+		});
+		new ButtonComponent(buttons).setButtonText("Cancel").onClick(() => this.close());
+		new ButtonComponent(buttons)
+			.setButtonText("Save")
+			.setCta()
+			.onClick(async () => {
+				this.saved = true;
+				await this.options.save({ ...this.draft });
+				this.close();
+			});
+		el.scrollTop = scroll;
+	}
+}

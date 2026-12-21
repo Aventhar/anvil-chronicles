@@ -1,5 +1,5 @@
 /**
- * Laying out a calendar's months and weeks, for the month and year views. Plain code.
+ * Laying out a calendar's months and weeks, for the week, month and year views. Plain code.
  *
  * A month view shows an ordinary month. Festival months, which belong to no week,
  * are shown with the ordinary month before them, or, at the start of a year, with
@@ -7,7 +7,7 @@
  */
 
 import type { Calendar } from "../calendar/model";
-import { CalendarDate, commonYearDays, monthLength, toDay, weekdayOf } from "../calendar/reckon";
+import { CalendarDate, commonYearDays, monthLength, toDay, weekOf, weekdayOf } from "../calendar/reckon";
 
 /** An ordinary month, and the festival months shown with it. */
 export interface MonthPage {
@@ -92,4 +92,43 @@ export function lengthInWords(calendar: Calendar, days: number): string {
 	if (days < month * 2) return plural(days, "day");
 	if (days < year * 2) return plural(Math.round(days / month), "month");
 	return plural(Math.round(days / year), "year");
+}
+
+/** The most days a search for a week's edge looks past: a festival longer than this ends it. */
+const WEEK_SEARCH = 400;
+
+/**
+ * The days of the week a day is in, end exclusive. Festival days belong to no week:
+ * those between two weeks go with the week before them, and those in the middle of a
+ * week stay in it. A calendar without weeks has weeks of seven days from year 1.
+ */
+export function weekSpan(calendar: Calendar, day: number): { start: number; end: number } {
+	if (!calendar.weekdays.length) {
+		const start = day - (((day % 7) + 7) % 7);
+		return { start, end: start + 7 };
+	}
+	// A festival day goes with the week before it.
+	let at = day;
+	for (let i = 0; weekOf(calendar, at) === null && i < WEEK_SEARCH; i++) at--;
+	const week = weekOf(calendar, at);
+	if (week === null) return { start: day, end: day + 1 };
+	let start = at;
+	for (let i = 0; i < WEEK_SEARCH; i++) {
+		let before = start - 1;
+		while (weekOf(calendar, before) === null && start - before < WEEK_SEARCH) before--;
+		if (weekOf(calendar, before) !== week) break;
+		start = before;
+	}
+	let end = at + 1;
+	for (let i = 0; i < WEEK_SEARCH; i++) {
+		let next = end;
+		while (weekOf(calendar, next) === null && next - end < WEEK_SEARCH) next++;
+		if (weekOf(calendar, next) === week) end = next + 1;
+		else {
+			// Festival days after the week's last day go with it.
+			end = next;
+			break;
+		}
+	}
+	return { start, end };
 }

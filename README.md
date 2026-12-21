@@ -16,14 +16,21 @@ Gregorian calendar too, so real history works the same way.
   - [Add a calendar](#add-a-calendar)
   - [Change a calendar](#change-a-calendar)
   - [Festivals, leap years, eras and moons](#festivals-leap-years-eras-and-moons)
+  - [Holidays](#holidays)
 - [Dating notes](#dating-notes)
   - [How to write a date](#how-to-write-a-date)
+  - [Birthdays, anniversaries and other repeating events](#birthdays-anniversaries-and-other-repeating-events)
+  - [How to write a repeat](#how-to-write-a-repeat)
   - [Notes from Calendarium](#notes-from-calendarium)
 - [Showing calendars and timelines](#showing-calendars-and-timelines)
+  - [A day](#a-day)
+  - [A week](#a-week)
   - [A month](#a-month)
   - [A year](#a-year)
   - [A timeline](#a-timeline)
   - [Choosing which notes](#choosing-which-notes)
+  - [Every setting of a block](#every-setting-of-a-block)
+- [Styling blocks](#styling-blocks)
 - [Settings](#settings)
 - [Commands](#commands)
 - [What it changes in your vault](#what-it-changes-in-your-vault)
@@ -119,6 +126,22 @@ week, and today in it. It changes as you edit. Change what you need, then select
   moon's phase every day.
 - **Time of day.** Hours in a day and minutes in an hour, for dates with a time.
 
+### Holidays
+
+A calendar can keep holidays of its own: days with a name but no note, such as a
+harvest feast or a founding day. Add them under **Holidays** when you change a
+calendar. Each has a **Name**, a rule for **When** it falls, how many **Days** it lasts,
+and a color. Under each one, the window shows when it falls next, or what's wrong with
+its rule.
+
+The rule is written as for a note's repeat (see [How to write a
+repeat](#how-to-write-a-repeat)), but it must say which day, since a holiday has no date
+of its own: `15 Seedwake`, `2nd Marketday of Thawmoot`, `last full moon of the year`,
+`Turning every 7 years from 1036 AF`.
+
+Day, month and year views show holidays in italics, in their color. A block with
+`holidays: hide` leaves them out. Timelines don't show them.
+
 ## Dating notes
 
 A note is an event when it has a date property. Three properties do it:
@@ -128,6 +151,7 @@ A note is an event when it has a date property. Three properties do it:
 | `anv-date`     | When it happened, or began.                          |
 | `anv-end`      | When it ended, for something that lasted.            |
 | `anv-calendar` | Which calendar. Without it, the default calendar.    |
+| `anv-repeat`   | How it repeats: `every year`. See below.             |
 
 ```yaml
 ---
@@ -140,6 +164,51 @@ anv-end: 20 Emberwane 1039 AF
 Every Anvil plugin starts its property names with `anv-`, so they never mix with
 properties your notes already have, such as a plain `date`. You can rename them in
 settings, or give several names with commas between: the first a note has is used.
+
+### Birthdays, anniversaries and other repeating events
+
+Give a note an `anv-repeat` property to make its event come round again:
+
+```yaml
+---
+anv-date: November 3, 1990
+anv-repeat: every year
+---
+```
+
+Day, month and year views show it each time it falls, and for one that repeats in
+years, how many it's been: "every year · 32nd". A timeline shows it once, on its own
+date. An event that lasts, with an `anv-end`, lasts as long each time.
+
+A note's date is where its repeats start: nothing shows before it.
+
+### How to write a repeat
+
+A rule says how often, which day, or both. Capitals don't matter.
+
+| Rule                                   | Falls on                                          |
+|----------------------------------------|---------------------------------------------------|
+| `every year`, `yearly`                 | The note's own day each year.                     |
+| `every other year`, `every 4 years`    | The same, every second or fourth year.            |
+| `every month`, `every 3 months`        | The note's day of the month.                      |
+| `every week`, `every other week`       | The note's weekday.                               |
+| `every 10 days`, `daily`               | Counted in days from the note's date.             |
+| `every Friday`, `every other Friday`   | That weekday.                                     |
+| `2nd Thursday of November`             | Once a year. `first` … `fifth`, or `last`.        |
+| `last Monday of every month`           | Once a month.                                     |
+| `July 4`, `15 Seedwake`                | That day each year. Its month can be a festival: `Lanternfall`. |
+| `the 15th of every month`              | That day each month.                              |
+| `second full moon of March`            | A moon's phase: `new`, `first quarter`, `full` or `last quarter`. |
+| `fifth new moon of the year`           | Counted through the year.                         |
+| `first full Sella of Thawmoot`         | A calendar with several moons: name the moon. `moon` alone is the first. |
+
+Add `from` or `until` with a date to start or stop it: `every year until 1990`,
+`2nd Thursday of November every 2 years from 2020`.
+
+A note's day that some years don't have, such as February 29, falls on the month's
+last day in those years. A holiday on a day a year doesn't have is left out that year.
+Months that are festivals don't count in "every month". A rule that can't be read is
+listed with the other notes whose dates can't be used, in settings.
 
 ### How to write a date
 
@@ -182,6 +251,14 @@ date: July 1969
 
 `view: day` shows one day: its weekday, each moon's phase, and every event that day is
 part of. Use the arrows to step through days. Select the date to see its whole month.
+
+### A week
+
+`view: week` shows one week, its days side by side, each listing every event it's
+part of. Festival days that fall in the week, or right after its last day, are shown
+with it, in a column of their own. Use the arrows to step through weeks. Select the
+dates at the top to see the whole month, or a day's number to see that day. A calendar
+without weeks shows seven days at a time.
 
 ### A month
 
@@ -235,7 +312,7 @@ Use commas between several folders or tags. Select an event to open its note; ho
 
 | Setting    | What it does                                                        |
 |------------|---------------------------------------------------------------------|
-| `view`     | `day`, `month`, `year` or `timeline`. Month without one.             |
+| `view`     | `day`, `week`, `month`, `year` or `timeline`. Month without one.     |
 | `style`    | For a timeline: `list` (the default) or `scale`.                     |
 | `calendar` | A calendar's name. Without one, the default calendar.               |
 | `date`     | The day, month or year to open on. Without one, today.              |
@@ -244,12 +321,63 @@ Use commas between several folders or tags. Select an event to open its note; ho
 | `from`     | A timeline's first date.                                            |
 | `to`       | A timeline's last date.                                             |
 | `title`    | A heading above the block.                                          |
+| `holidays` | `hide` leaves out the calendar's holidays. Shown without it.        |
+
+A block can also set how it looks: see [Styling blocks](#styling-blocks).
+
+## Styling blocks
+
+Every calendar and timeline block can have colors, a font and sizes of its own.
+
+- **One block:** point at it and select the paintbrush in its corner. The **Block
+  style** window shows the block's style, and the block changes as you go. **Save**
+  writes it into the block as lines such as `event-color: #c8873a`. **Cancel** puts
+  the block back. **Clear all** returns every setting to the vault's.
+- **Every block:** set the vault's style in **Settings → Anvil-Chronicles**, under the
+  **Style** cards. A block's own lines win over it.
+
+Anything left unset follows the vault's style, and then your theme. Colors can be any
+CSS color, one of your saved colors, or a theme color that follows light and dark mode.
+Sizes are in pixels. The small calendar in the Anvil sidebar takes the vault's colors,
+but not its sizes or font.
+
+| Line                | What it styles                                                       |
+|---------------------|----------------------------------------------------------------------|
+| `font`              | The font of everything in the block.                                 |
+| `text-size`         | The text size; titles and small text follow it.                      |
+| `text-color`        | Event names and other plain text.                                    |
+| `muted-color`       | Dates, weekday names, day numbers and moons.                         |
+| `heading-color`     | The block's title, and the month or year at the top.                 |
+| `header-background` | Weekday names, festival days, days outside the month, a scaled timeline's axis. |
+| `cell-background`   | Each day of a month or week.                                         |
+| `cell-height`       | The least height of a day in a month or week.                        |
+| `today-color`       | The ring around today, and a scaled timeline's line for now.         |
+| `highlight-color`   | Days with events in a year, and a note's own days in the sidebar.    |
+| `event-color`       | Links to events, their dots and the edges of their bars.             |
+| `span-color`        | The bars of events that lasted, on a scaled timeline.                |
+| `holiday-color`     | Holidays without a color of their own.                               |
+| `line-color`        | A timeline's line, the lines between days, and the axis.             |
+| `line-width`        | A list timeline's line, and the rings of its dots.                   |
+| `dot-size`          | The dots of events on timelines.                                     |
+| `row-height`        | Each row of a scaled timeline.                                       |
+| `background`        | Behind the whole block.                                              |
+| `border-color`      | A line around the whole block.                                       |
+| `padding`           | Space inside the block's edge.                                       |
+| `radius`            | How round the block's and bars' corners are.                         |
+
+```anvil-chronicles
+view: week
+event-color: #c8873a
+cell-height: 120
+border-color: #c8873a
+radius: 8
+```
 
 ## The Anvil sidebar
 
 The **Chronicles** section of the Anvil sidebar follows the note you're in:
 
-- Its date in its calendar, and how long it lasted.
+- Its date in its calendar, how long it lasted, and how it repeats.
 - A small calendar of that day, month or year: switch with **Day**, **Month** and
   **Year**, and select a day or a month to open it. The note's own days are picked out.
 - **Around then**: the events just before and after it, to open.
@@ -262,15 +390,16 @@ palette, or the anvil icon in the ribbon.
 
 - **Calendars**: add, edit and delete calendars, and choose the **Default calendar** for
   notes and blocks that don't name one.
-- **Events**: the property names for a date, an end and a calendar; how many events
+- **Style**: how every block looks, unless it sets its own. See [Styling blocks](#styling-blocks).
+- **Events**: the property names for a date, an end, a calendar and a repeat; how many events
   there are; and the notes whose dates can't be read.
 - **Samples**: install the sample history.
 - **Files**: the Anvil folder, shared with the other Anvil plugins.
 
 ## Commands
 
-- **Insert a month calendar**, **Insert a year calendar** and **Insert a timeline** put
-  a block at the cursor.
+- **Insert a week calendar**, **Insert a month calendar**, **Insert a year calendar** and
+  **Insert a timeline** put a block at the cursor.
 
 ## What it changes in your vault
 
@@ -283,4 +412,7 @@ anywhere.
 ## Using it with the other Anvil plugins
 
 - **Anvil-Tools** sets the Anvil folder that every Anvil plugin uses.
-- **Colors** you save in any Anvil plugin's color picker are offered for moons too.
+- **Colors** you save in any Anvil plugin's color picker are offered for moons and
+  styles too. Fonts from Anvil-Tools' Import fonts tool come first in the font picker.
+- **Anvil-Layouts**: put a Chronicles block inside a layout block's text, and it's drawn
+  there like anywhere else.

@@ -6,6 +6,8 @@
 
 import type { Calendar } from "../calendar/model";
 import { Moment, parseDate, spanOf } from "../calendar/dates";
+import { Repeat, parseRepeat, repeatDays } from "../calendar/repeat";
+import { fromDay } from "../calendar/reckon";
 import type { PropertyNames } from "../settings";
 
 export interface ChronicleEvent {
@@ -20,6 +22,12 @@ export interface ChronicleEvent {
 	/** The days it covers: its start's first day to its end's last, end exclusive. */
 	from: number;
 	to: number;
+	/** How it repeats, for a birthday, an anniversary or a holiday. */
+	repeat?: Repeat;
+	/** One time a repeating event falls, after its first: how many years since, for "every year". */
+	years?: number;
+	/** A calendar's holiday, not a note: its color, if it has one. */
+	holiday?: { color?: string };
 }
 
 /** A note that gives a date that can't be used, and why. */
@@ -93,9 +101,14 @@ export function readEvent(
 	const from = spanOf(calendar, start).start;
 	const to = end ? spanOf(calendar, end).end : spanOf(calendar, start).end;
 	if (to <= from) return problem(`It ends before it starts.`);
-	return {
-		event: { path: note.path, title: note.title, tags: note.tags, calendar: found.name, start, end, from, to },
-	};
+	const event: ChronicleEvent = { path: note.path, title: note.title, tags: note.tags, calendar: found.name, start, end, from, to };
+	const repeatText = propertyText(note.frontmatter, properties.repeat);
+	if (repeatText) {
+		const read = parseRepeat(calendar, repeatText, { anchored: true });
+		if ("problem" in read) return problem(`It repeats "${repeatText}", which can't be read: ${read.problem}`);
+		event.repeat = read.repeat;
+	}
+	return { event };
 }
 
 /** Which events a block shows: those in its calendar, and in its folders and tags if it names any. */
@@ -132,3 +145,61 @@ export function byTime(a: ChronicleEvent, b: ChronicleEvent): number {
 /** Events covering any of the days from `from` to `to` (exclusive). */
 export const eventsBetween = (events: ChronicleEvent[], from: number, to: number): ChronicleEvent[] =>
 	events.filter((e) => e.from < to && e.to > from);
+
+/**
+ * Events covering any of the days from `from` to `to` (exclusive), each time a
+ * repeating one falls there included, and a calendar's holidays. Earliest first.
+ */
+export function occurrencesBetween(calendar: Calendar, events: ChronicleEvent[], from: number, to: number, holidays = true): ChronicleEvent[] {
+	const shown: ChronicleEvent[] = [];
+	for (const event of events) {
+		if (!event.repeat) {
+			if (event.from < to && event.to > from) shown.push(event);
+			continue;
+		}
+		const length = event.to - event.from;
+		const days = repeatDays(calendar, event.repeat, event.start, from - length + 1, to);
+		// Its own date, though the rule may pick other days.
+		if (event.from < to && event.to > from && !days.includes(event.from)) shown.push(event);
+		const firstYear = fromDay(calendar, event.from).year;
+		for (const day of days) {
+			const shift = day - event.from;
+			const years = event.repeat.unit === "year" ? fromDay(calendar, day).year - firstYear : 0;
+			shown.push({
+				...event,
+				start: { ...event.start, day: event.start.day + shift },
+				end: event.end ? { ...event.end, day: event.end.day + shift } : null,
+				from: day,
+				to: day + length,
+				...(years > 0 ? { years } : {}),
+			});
+		}
+	}
+	if (holidays) shown.push(...holidaysBetween(calendar, from, to));
+	return shown.sort(byTime);
+}
+
+/** A calendar's holidays from `from` to `to` (exclusive), as events with no note. */
+export function holidaysBetween(calendar: Calendar, from: number, to: number): ChronicleEvent[] {
+	const shown: ChronicleEvent[] = [];
+	for (const holiday of calendar.holidays) {
+		const read = parseRepeat(calendar, holiday.when, { anchored: false });
+		if ("problem" in read) continue;
+		const length = holiday.days ?? 1;
+		for (const day of repeatDays(calendar, read.repeat, null, from - length + 1, to)) {
+			shown.push({
+				path: "",
+				title: holiday.name,
+				tags: [],
+				calendar: calendar.name,
+				start: { day, precision: "day" },
+				end: length > 1 ? { day: day + length - 1, precision: "day" } : null,
+				from: day,
+				to: day + length,
+				repeat: read.repeat,
+				holiday: holiday.color ? { color: holiday.color } : {},
+			});
+		}
+	}
+	return shown;
+}

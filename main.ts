@@ -3,7 +3,7 @@
  * vault's notes. See DESIGN.md.
  */
 
-import { Editor, Notice, Plugin, TFile, Vault, normalizePath } from "obsidian";
+import { Editor, MarkdownPostProcessorContext, Notice, Plugin, TFile, Vault, normalizePath } from "obsidian";
 import { cleanAnvilFolder } from "./src/kit/folders";
 import { onApi } from "./src/kit/registry";
 import { PaletteStore } from "./src/kit/palette-store";
@@ -14,6 +14,8 @@ import { EventIndex } from "./src/events/index";
 import { ChroniclesData, loadSettings } from "./src/settings";
 import { BLOCK_LANGUAGE, readBlockSpec } from "./src/views/spec";
 import { ChronicleBlock, HOVER_SOURCE } from "./src/views/render";
+import { Look, writeLookLines } from "./src/views/look";
+import { LookModal } from "./src/look-modal";
 import { ChroniclesSettingTab } from "./src/settings-tab";
 import { addSidebarSection } from "./src/kit/sidebar";
 import { setUpAnvilSidebar } from "./src/kit/ui/sidebar-view";
@@ -37,6 +39,8 @@ export default class AnvilChroniclesPlugin extends Plugin {
 	private settingsTab!: ChroniclesSettingTab;
 	/** Anvil-Tools' API while it runs: the Anvil folder is its to set. */
 	private tools: AnvilToolsApi | null = null;
+	/** Blocks to draw again when the vault's look changes. */
+	private lookListeners = new Set<() => void>();
 
 	async onload(): Promise<void> {
 		this.data = loadSettings(await this.loadData());
@@ -63,13 +67,34 @@ export default class AnvilChroniclesPlugin extends Plugin {
 
 		this.registerHoverLinkSource(HOVER_SOURCE, { display: "Anvil-Chronicles", defaultMod: true });
 		this.registerMarkdownCodeBlockProcessor(BLOCK_LANGUAGE, (source, el, ctx) => {
-			ctx.addChild(new ChronicleBlock(el, this, readBlockSpec(source), ctx.sourcePath));
+			ctx.addChild(
+				new ChronicleBlock(el, this, readBlockSpec(source), ctx.sourcePath, {
+					restyle: {
+						open: (look, preview) =>
+							new LookModal(this.app, {
+								look,
+								vault: this.data.look,
+								fonts: () => this.fontFamilies(),
+								palette: this.palette,
+								preview,
+								save: async (next) => {
+									if (!(await this.writeBlockLook(el, ctx, source, next))) preview(null);
+								},
+							}).open(),
+					},
+				})
+			);
 		});
 
 		this.addCommand({
 			id: "insert-month",
 			name: "Insert a month calendar",
 			editorCallback: (editor) => insertBlock(editor, "view: month"),
+		});
+		this.addCommand({
+			id: "insert-week",
+			name: "Insert a week calendar",
+			editorCallback: (editor) => insertBlock(editor, "view: week"),
 		});
 		this.addCommand({
 			id: "insert-year",
@@ -138,6 +163,53 @@ export default class AnvilChroniclesPlugin extends Plugin {
 	/** The property a note gives its date in, first of those read. */
 	dateProperty(): string {
 		return this.data.properties.date[0] ?? "anv-date";
+	}
+
+	/** The vault's look, which every block's own is laid over. */
+	look(): Look {
+		return this.data.look;
+	}
+
+	onLookChange(callback: () => void): () => void {
+		this.lookListeners.add(callback);
+		return () => this.lookListeners.delete(callback);
+	}
+
+	/** After the vault's look changes in settings: saved, and every block drawn again. */
+	async lookChanged(): Promise<void> {
+		await this.save();
+		for (const listener of this.lookListeners) listener();
+	}
+
+	/** The Import fonts tool's families, offered first for fonts. Empty without Anvil-Tools. */
+	fontFamilies(): string[] {
+		return this.tools?.fonts().map((f) => f.family) ?? [];
+	}
+
+	/**
+	 * Writes a look into a block's lines in its note, if the block is still where it
+	 * was drawn from and as it was. Returns whether it was written.
+	 */
+	private async writeBlockLook(el: HTMLElement, ctx: MarkdownPostProcessorContext, source: string, look: Look): Promise<boolean> {
+		const info = ctx.getSectionInfo(el);
+		const file = this.app.vault.getFileByPath(ctx.sourcePath);
+		if (!info || !file) {
+			new Notice("This block can't be changed from here. Add the style lines to the block in its note.");
+			return false;
+		}
+		const trim = (text: string): string => text.replace(/\s+$/, "");
+		let written = false;
+		await this.app.vault.process(file, (data) => {
+			const lines = data.split("\n");
+			const body = lines.slice(info.lineStart + 1, info.lineEnd).join("\n");
+			const fenced = lines[info.lineStart]?.includes(BLOCK_LANGUAGE) && /^\s*(```|~~~)/.test(lines[info.lineEnd] ?? "");
+			if (!fenced || trim(body) !== trim(source)) return data;
+			const next = writeLookLines(body, look);
+			written = true;
+			return [...lines.slice(0, info.lineStart + 1), ...(next ? next.split("\n") : []), ...lines.slice(info.lineEnd)].join("\n");
+		});
+		if (!written) new Notice("The block changed while its style window was open: its style wasn't saved. Try again.");
+		return written;
 	}
 
 	/** After the property names change: every note is read again. */

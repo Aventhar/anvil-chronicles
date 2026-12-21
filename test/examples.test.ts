@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { exampleFiles } from "../scripts/example-files.mjs";
 import { readCalendar } from "../src/calendar/model";
 import { REACH } from "../src/calendar/samples";
-import { readEvent } from "../src/events/events";
+import { holidaysBetween, readEvent } from "../src/events/events";
+import { formatDate } from "../src/calendar/dates";
+import { yearStart } from "../src/calendar/reckon";
 import { DEFAULT_PROPERTIES } from "../src/settings";
 import { readBlockSpec } from "../src/views/spec";
 import { EXAMPLES_CALENDAR, EXAMPLES_ROOT, cleanFolder, planExamples } from "../src/examples";
@@ -22,8 +24,8 @@ function frontmatter(text: string): Record<string, unknown> {
 }
 
 describe("the samples", () => {
-	it("are the guide and seventeen events", () => {
-		expect(files.filter(([path]) => path.includes("/History of the Reach/"))).toHaveLength(17);
+	it("are the guide and nineteen events", () => {
+		expect(files.filter(([path]) => path.includes("/History of the Reach/"))).toHaveLength(19);
 		expect(files.some(([path]) => path === `${EXAMPLES_ROOT}/The Reach.md`)).toBe(true);
 		expect(reach.name).toBe(EXAMPLES_CALENDAR);
 	});
@@ -34,6 +36,18 @@ describe("the samples", () => {
 			const result = readEvent({ path, title: path, frontmatter: frontmatter(text), tags: [] }, DEFAULT_PROPERTIES, resolve);
 			expect(result && "event" in result, `${path}: ${JSON.stringify(result)}`).toBe(true);
 		}
+	});
+
+	it("give the Reckoning holidays that read, and fall where the guide says", () => {
+		expect(readCalendar(REACH).problems).toEqual([]);
+		const on = (year: number) =>
+			holidaysBetween(reach, yearStart(reach, year), yearStart(reach, year + 1)).map((e) => `${e.title}: ${formatDate(reach, e.start)}`);
+		const in1042 = on(1042);
+		expect(in1042).toContain("Founding Day: 1 Thawmoot 1042 AF");
+		expect(in1042.find((h) => h.startsWith("Muster Day"))).toMatch(/^Muster Day: \d+ Thawmoot 1042 AF$/);
+		expect(in1042.some((h) => h.startsWith("Varn's Vigil"))).toBe(true);
+		expect(in1042.some((h) => h.startsWith("Grand Moot"))).toBe(false);
+		expect(on(1043)).toContain("Grand Moot: Turning 1043 AF");
 	});
 
 	it("show blocks with nothing wrong in them", () => {

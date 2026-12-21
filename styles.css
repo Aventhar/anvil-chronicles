@@ -415,15 +415,50 @@ button.anvil-color-swatch:focus-visible {
 
 /* ------------------------------------------------------------------ blocks -- */
 
+/*
+ * A block's style sets CSS variables on it (src/views/look.ts): its own --ac-*, and
+ * some of the kit's tokens, which every rule here already uses. Unset, each falls
+ * back to the theme's look.
+ */
 .anvil-chronicles {
 	--ac-line: var(--anvil-border);
 	--ac-today: var(--interactive-accent);
 	--ac-event: var(--text-accent);
+	position: relative;
 	margin-block: var(--anvil-space-4);
+	background: var(--ac-background, none);
+	color: var(--ac-text, inherit);
+	font-family: var(--ac-font, inherit);
 	font-size: var(--anvil-text-small);
 }
 
+/* A background, border or padding of its own: room inside its edge. */
+.anvil-chronicles.has-frame {
+	padding: var(--ac-padding, var(--anvil-space-5));
+	border-radius: var(--anvil-radius-m);
+}
+
+.anvil-chronicles.has-border {
+	box-shadow: inset 0 0 0 1px var(--ac-border);
+}
+
+/* The paintbrush that opens a block's style window: shown when the block is pointed at. */
+.anvil-chronicles .ac-restyle {
+	position: absolute;
+	top: 0;
+	right: 0;
+	z-index: 2;
+	opacity: 0;
+	transition: opacity 120ms ease;
+}
+
+.anvil-chronicles:hover > .ac-restyle,
+.anvil-chronicles .ac-restyle:focus-visible {
+	opacity: 1;
+}
+
 .anvil-chronicles .ac-block-title {
+	color: var(--ac-heading, inherit);
 	margin-bottom: var(--anvil-space-4);
 	font-size: var(--anvil-text-medium);
 	font-weight: var(--font-semibold);
@@ -452,6 +487,7 @@ button.anvil-color-swatch:focus-visible {
 
 .anvil-chronicles .ac-title {
 	flex: 1;
+	color: var(--ac-heading, inherit);
 	text-align: center;
 	font-size: var(--anvil-text-medium);
 	font-weight: var(--font-semibold);
@@ -461,7 +497,7 @@ button.anvil-color-swatch:focus-visible {
 	padding: 0;
 	background: none;
 	box-shadow: none;
-	color: inherit;
+	color: var(--ac-heading, inherit);
 	cursor: pointer;
 }
 
@@ -481,6 +517,22 @@ button.anvil-color-swatch:focus-visible {
 
 .anvil-chronicles .ac-link:hover {
 	text-decoration: underline;
+}
+
+/* -------------------------------------------------------------------- week -- */
+
+/* A week: its days side by side, each listing every event, with room for them. */
+.anvil-chronicles .ac-week-day {
+	min-height: var(--ac-cell-height, 10em);
+}
+
+.anvil-chronicles .ac-week-grid .ac-festival-head,
+.anvil-chronicles .ac-week-day.ac-festival-day {
+	background-color: var(--anvil-panel);
+}
+
+.anvil-chronicles .ac-week-day .ac-day-events li {
+	white-space: normal;
 }
 
 /* ------------------------------------------------------------------- month -- */
@@ -503,7 +555,8 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .anvil-chronicles .ac-day {
-	min-height: 5.5em;
+	min-height: var(--ac-cell-height, 5.5em);
+	background-color: var(--ac-cell, transparent);
 	padding: var(--anvil-space-2);
 	border-right: 1px solid var(--ac-line);
 	border-bottom: 1px solid var(--ac-line);
@@ -631,7 +684,7 @@ button.anvil-color-swatch:focus-visible {
 	padding: 0;
 	background: none;
 	box-shadow: none;
-	color: inherit;
+	color: var(--ac-heading, inherit);
 	font-weight: var(--font-semibold);
 	text-align: start;
 	cursor: pointer;
@@ -660,7 +713,7 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .anvil-chronicles .ac-mini-day.has-events {
-	background-color: hsla(var(--interactive-accent-hsl), 0.2);
+	background-color: var(--ac-highlight, hsla(var(--interactive-accent-hsl), 0.2));
 	color: var(--text-normal);
 	cursor: pointer;
 }
@@ -697,25 +750,27 @@ button.anvil-color-swatch:focus-visible {
 	position: absolute;
 	top: var(--anvil-space-2);
 	bottom: var(--anvil-space-2);
-	left: 7px;
-	width: 2px;
+	left: calc(8px - var(--ac-line-width, 2px) / 2);
+	width: var(--ac-line-width, 2px);
 	background-color: var(--ac-line);
 	content: "";
 }
 
+/* Obsidian indents list items in notes: these sit on the line instead. */
 .anvil-chronicles .ac-event {
 	position: relative;
+	margin-inline-start: 0;
 	margin-bottom: var(--anvil-space-4);
 }
 
 /* Each event's dot on the line; one that lasted, a bar. */
 .anvil-chronicles .ac-event::before {
 	position: absolute;
-	top: 0.45em;
-	left: calc(-1 * var(--anvil-space-7) + 3px);
-	width: 10px;
-	height: 10px;
-	border: 2px solid var(--ac-event);
+	top: calc(0.45em + 5px - var(--ac-dot-size, 10px) / 2);
+	left: calc(-1 * var(--anvil-space-7) + 8px - var(--ac-dot-size, 10px) / 2);
+	width: var(--ac-dot-size, 10px);
+	height: var(--ac-dot-size, 10px);
+	border: var(--ac-line-width, 2px) solid var(--ac-event);
 	border-radius: 50%;
 	background-color: var(--background-primary);
 	content: "";
@@ -738,10 +793,17 @@ button.anvil-color-swatch:focus-visible {
 	font-size: var(--font-text-size);
 }
 
-.anvil-chronicles .ac-length {
+.anvil-chronicles .ac-length,
+.anvil-chronicles .ac-repeats {
 	margin-inline-start: var(--anvil-space-4);
 	color: var(--anvil-faint);
 	font-size: var(--anvil-text-smaller);
+}
+
+/* A calendar's holiday: no note behind it, so no link; its color, if it has one. */
+.anvil-chronicles .ac-holiday {
+	color: var(--ac-holiday, var(--ac-holidays, var(--text-accent)));
+	font-style: italic;
 }
 
 /* --------------------------------------------------------------------- day -- */
@@ -770,7 +832,7 @@ button.anvil-color-swatch:focus-visible {
 
 /* The days of the note's own event, in the sidebar. */
 .anvil-chronicles .ac-day.is-marked {
-	background-color: hsla(var(--interactive-accent-hsl), 0.12);
+	background-color: var(--ac-highlight, hsla(var(--interactive-accent-hsl), 0.12));
 }
 
 .anvil-chronicles .ac-mini-day.is-marked {
@@ -989,17 +1051,17 @@ button.anvil-color-swatch:focus-visible {
 	top: 4px;
 	height: 18px;
 	border-radius: var(--anvil-radius-s);
-	background-color: hsla(var(--interactive-accent-hsl), 0.25);
+	background-color: var(--ac-span, hsla(var(--interactive-accent-hsl), 0.25));
 	box-shadow: inset 3px 0 0 var(--ac-event);
 }
 
 .anvil-chronicles .ac-scale-dot {
 	position: absolute;
-	top: 8px;
-	width: 10px;
-	height: 10px;
-	margin-inline-start: -5px;
-	border: 2px solid var(--ac-event);
+	top: calc(13px - var(--ac-dot-size, 10px) / 2);
+	width: var(--ac-dot-size, 10px);
+	height: var(--ac-dot-size, 10px);
+	margin-inline-start: calc(var(--ac-dot-size, 10px) / -2);
+	border: var(--ac-line-width, 2px) solid var(--ac-event);
 	border-radius: 50%;
 	background-color: var(--background-primary);
 }
@@ -1130,6 +1192,16 @@ button.anvil-color-swatch:focus-visible {
 	width: 6em;
 }
 
+.ac-calendar-modal input.ac-rule {
+	flex: 1 1 14em;
+}
+
+.ac-calendar-modal .ac-holiday-next {
+	margin: calc(-1 * var(--anvil-space-2)) 0 var(--anvil-space-2) 2em;
+	color: var(--anvil-faint);
+	font-size: var(--anvil-text-smaller);
+}
+
 .ac-calendar-modal input.ac-number {
 	width: 5.5em;
 }
@@ -1139,7 +1211,11 @@ button.anvil-color-swatch:focus-visible {
 	font-weight: var(--font-semibold);
 }
 
-.ac-calendar-modal button.ac-swatch {
+button.ac-swatch.is-unset {
+	background-image: linear-gradient(135deg, transparent 45%, var(--anvil-muted) 45%, var(--anvil-muted) 55%, transparent 55%);
+}
+
+button.ac-swatch {
 	width: 28px;
 	height: 28px;
 	padding: 0;
@@ -1149,6 +1225,11 @@ button.anvil-color-swatch:focus-visible {
 }
 
 /* -------------------------------------------------------------------- print -- */
+
+/* The style button is for the screen. */
+.print .anvil-chronicles .ac-restyle {
+	display: none;
+}
 
 /* No soft shadows in PDF exports: they print as gray boxes. */
 .print .anvil-chronicles .ac-day.is-today {

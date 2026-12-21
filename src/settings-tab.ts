@@ -4,7 +4,7 @@
  * so Obsidian draws them and its settings search finds them; each group is a card.
  */
 
-import { App, ButtonComponent, Modal, Notice, Plugin, PluginSettingTab, SettingDefinitionItem, SettingGroupItem } from "obsidian";
+import { App, ButtonComponent, Modal, Notice, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, SettingGroupItem } from "obsidian";
 import { DEFAULT_ANVIL_FOLDER, cleanAnvilFolder } from "./kit/folders";
 import type { PaletteStore } from "./kit/palette-store";
 import type { CalendarStore, StoredCalendar } from "./calendar/store";
@@ -15,6 +15,8 @@ import { GREGORIAN, REACH } from "./calendar/samples";
 import { ExampleInstaller, ExamplesModal } from "./examples-modal";
 import { CalendarModal } from "./calendar-modal";
 import { ChroniclesData, PropertyNames, parsePropertyNames } from "./settings";
+import { lookRows } from "./look-fields";
+import { LOOK_GROUPS } from "./views/look";
 
 export type SettingsHost = Plugin & {
 	data: ChroniclesData;
@@ -24,6 +26,8 @@ export type SettingsHost = Plugin & {
 	save(): Promise<void>;
 	defaultCalendar(): StoredCalendar | null;
 	propertiesChanged(): void;
+	lookChanged(): Promise<void>;
+	fontFamilies(): string[];
 	toolsFolderUnavailable(): string | null;
 	followsTools(): boolean;
 	setAnvilFolder(value: unknown): Promise<void>;
@@ -49,7 +53,7 @@ const STARTS: Array<{ id: string; name: string; raw: () => Record<string, unknow
 /** How many notes with unusable dates are listed. */
 const PROBLEMS_LISTED = 20;
 
-const PROPERTY_KEYS: Record<string, keyof PropertyNames> = { "properties.date": "date", "properties.end": "end", "properties.calendar": "calendar" };
+const PROPERTY_KEYS: Record<string, keyof PropertyNames> = { "properties.date": "date", "properties.end": "end", "properties.calendar": "calendar", "properties.repeat": "repeat" };
 
 export class ChroniclesSettingTab extends PluginSettingTab {
 	private start = STARTS[0].id;
@@ -89,6 +93,7 @@ export class ChroniclesSettingTab extends PluginSettingTab {
 		return [
 			{ type: "group", heading: "Calendars", cls: "ac-settings-card", items: this.calendarItems() },
 			{ type: "group", heading: "Events", cls: "ac-settings-card", items: this.eventItems() },
+			...this.styleGroups(),
 			{
 				type: "group",
 				heading: "Samples",
@@ -219,6 +224,41 @@ export class ChroniclesSettingTab extends PluginSettingTab {
 		new CalendarModal(this.app, stored.calendar, (calendar) => this.plugin.calendars.save(stored.path, calendar), this.plugin.palette).open();
 	}
 
+	/**
+	 * The vault's style, one card per group of fields: how every block looks unless its
+	 * own lines say otherwise.
+	 */
+	private styleGroups(): SettingDefinitionItem[] {
+		const rows = lookRows({
+			app: this.app,
+			look: this.plugin.data.look,
+			under: null,
+			fonts: () => this.plugin.fontFamilies(),
+			palette: this.plugin.palette,
+			changed: (redraw) => {
+				void this.plugin.lookChanged();
+				if (redraw) this.update();
+			},
+		});
+		return LOOK_GROUPS.map((group, i): SettingDefinitionItem => ({
+			type: "group",
+			heading: `Style: ${group.toLowerCase()}`,
+			cls: "ac-settings-card",
+			items: [
+				...(i === 0
+					? [
+							{
+								name: "How blocks look",
+								desc: "Every calendar and timeline block, unless it sets its own: select the paintbrush on a block to change its style. Anything left unset follows the theme.",
+								render: () => {},
+							},
+						]
+					: []),
+				...rows.filter((r) => r.field.group === group).map((r) => ({ name: r.name, desc: r.desc, render: (setting: Setting) => r.render(setting) })),
+			],
+		}));
+	}
+
 	private eventItems(): SettingGroupItem[] {
 		const { events } = this.plugin;
 		const items: SettingGroupItem[] = [
@@ -236,6 +276,11 @@ export class ChroniclesSettingTab extends PluginSettingTab {
 				name: "Calendar",
 				desc: "The property that names the note's calendar. Without it, the default calendar.",
 				control: { type: "text", key: "properties.calendar", placeholder: "anv-calendar" },
+			},
+			{
+				name: "Repeats",
+				desc: "The property that says how a note's event repeats, for a birthday, an anniversary or a holiday: every year, every 3 months, 2nd Thursday of November, first full moon of the year.",
+				control: { type: "text", key: "properties.repeat", placeholder: "anv-repeat" },
 			},
 		];
 		const count = events.all().length;

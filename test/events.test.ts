@@ -94,13 +94,13 @@ describe("settings", () => {
 		expect(loadSettings(null)).toEqual(defaultData());
 		const data = loadSettings({ folder: "/Assets/Anvil/", properties: { date: ["fc-date", "date"], end: [] }, useToolsFolder: false });
 		expect(data.folder).toBe("Assets/Anvil");
-		expect(data.properties).toEqual({ date: ["fc-date", "date"], end: ["anv-end"], calendar: ["anv-calendar"] });
+		expect(data.properties).toEqual({ date: ["fc-date", "date"], end: ["anv-end"], calendar: ["anv-calendar"], repeat: ["anv-repeat"] });
 		expect(data.useToolsFolder).toBe(false);
 	});
 
 	it("give the first version's property names the anv- prefix, unless they were changed", () => {
 		const old = loadSettings({ dataVersion: 1, properties: { date: ["date"], end: ["end", "fc-end"], calendar: ["calendar"] } });
-		expect(old.properties).toEqual({ date: ["anv-date"], end: ["end", "fc-end"], calendar: ["anv-calendar"] });
+		expect(old.properties).toEqual({ date: ["anv-date"], end: ["end", "fc-end"], calendar: ["anv-calendar"], repeat: ["anv-repeat"] });
 		expect(old.dataVersion).toBe(2);
 		expect(loadSettings({ dataVersion: 2, properties: { date: ["date"] } }).properties.date).toEqual(["date"]);
 	});

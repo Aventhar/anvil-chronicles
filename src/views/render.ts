@@ -10,13 +10,14 @@ import { makeReorderable } from "../kit/ui/reorder";
 import { App, Keymap, MarkdownRenderChild, setIcon } from "obsidian";
 import type { Calendar, Moon } from "../calendar/model";
 import type { CalendarStore, StoredCalendar } from "../calendar/store";
-import { formatDate, formatRange, parseDate, spanOf, todayIn } from "../calendar/dates";
-import { PHASE_NAMES, fromDay, moonPhase, phaseIndex, toDay, weekdayOf, yearStart } from "../calendar/reckon";
+import { formatDate, formatRange, ordinal, parseDate, spanOf, todayIn } from "../calendar/dates";
+import { PHASE_NAMES, fromDay, monthLength, moonPhase, phaseIndex, toDay, weekdayOf, yearStart } from "../calendar/reckon";
 import type { EventIndex } from "../events/index";
-import { ChronicleEvent, EventFilter, byTime, eventsBetween, matchesFilter } from "../events/events";
+import { ChronicleEvent, EventFilter, byTime, eventsBetween, matchesFilter, occurrencesBetween } from "../events/events";
 import { BlockSpec, BlockView } from "./spec";
 import { packRows, ticksFor } from "./scale";
-import { MonthPage, columnsOf, festivalDays, lengthInWords, monthWeeks, pageOf, pagesOf, stepPage } from "./layout";
+import { MonthPage, columnsOf, festivalDays, lengthInWords, monthWeeks, pageOf, pagesOf, stepPage, weekSpan } from "./layout";
+import { COMPACT_KEYS, Look, lookNumber, lookVariables } from "./look";
 
 export interface ViewHost {
 	app: App;
@@ -26,6 +27,16 @@ export interface ViewHost {
 	defaultCalendar(): StoredCalendar | null;
 	/** The property a note gives its date in, first of those read: "anv-date". */
 	dateProperty(): string;
+	/** The vault's look, which a block's own is laid over. */
+	look(): Look;
+	/** Called when the vault's look changes; returns what stops it. */
+	onLookChange(callback: () => void): () => void;
+}
+
+/** A block's own look, to change: the button that opens its style window. */
+export interface Restyle {
+	/** Opens the window; `preview` shows a look on the block while it's open, null to stop. */
+	open(look: Look, preview: (look: Look | null) => void): void;
 }
 
 /** How a block is drawn, besides its spec: the Anvil sidebar's small calendar. */
@@ -38,9 +49,11 @@ export interface BlockOptions {
 	mark?: { from: number; to: number } | null;
 	/** Told when the view or the day shown changes. */
 	onMove?: (view: BlockView, day: number) => void;
+	/** A button to change how the block looks; none in the sidebar. */
+	restyle?: Restyle;
 }
 
-/** The scaled timeline's height per row of events, in pixels. */
+/** The scaled timeline's height per row of events, in pixels, unless its look says. */
 const ROW_HEIGHT = 26;
 /** About how far apart its axis marks are, in pixels. */
 const TICK_SPACING = 90;
@@ -56,6 +69,8 @@ export class ChronicleBlock extends MarkdownRenderChild {
 	private window: { start: number; end: number } | null = null;
 	/** Watches the scaled timeline's width, to draw it again when that changes. */
 	private resize: ResizeObserver | null = null;
+	/** A look shown while the style window is open, over the block's own. */
+	private preview: Look | null = null;
 
 	constructor(
 		containerEl: HTMLElement,
@@ -72,6 +87,7 @@ export class ChronicleBlock extends MarkdownRenderChild {
 		this.render();
 		this.register(this.host.calendars.onChange(() => this.render()));
 		this.register(this.host.events.onChange(() => this.render()));
+		this.register(this.host.onLookChange(() => this.render()));
 		this.register(() => this.resize?.disconnect());
 	}
 
@@ -93,6 +109,21 @@ export class ChronicleBlock extends MarkdownRenderChild {
 		this.resize = null;
 		const root = el.createDiv({ cls: ["anvil-chronicles", `ac-${this.view}`] });
 		if (this.options.compact) root.addClass("ac-compact");
+		const look = this.look();
+		root.setCssProps(lookVariables(this.host.look(), look, this.options.compact ? COMPACT_KEYS : undefined));
+		if (look["border-color"] ?? this.host.look()["border-color"]) root.addClass("has-border");
+		if ((look.background ?? this.host.look().background) || (look.padding ?? this.host.look().padding)) root.addClass("has-frame");
+		const restyle = this.options.restyle;
+		if (restyle) {
+			const button = root.createEl("button", { cls: "clickable-icon ac-restyle", attr: { "aria-label": "Change how this block looks" } });
+			setIcon(button, "paintbrush");
+			button.addEventListener("click", () =>
+				restyle.open(this.spec.look, (preview) => {
+					this.preview = preview;
+					this.render();
+				})
+			);
+		}
 		if (this.spec.title) root.createDiv({ cls: "ac-block-title", text: this.spec.title });
 		if (this.spec.problems.length) {
 			const list = root.createEl("ul", { cls: "ac-problems" });
@@ -116,9 +147,20 @@ export class ChronicleBlock extends MarkdownRenderChild {
 			.sort(byTime);
 		if (this.focus === null) this.focus = this.startDay(calendar, events);
 		if (this.options.switcher) this.switcher(root);
-		if (this.view === "day") this.renderDay(root, calendar, events, this.focus);
-		else if (this.view === "month") this.renderMonth(root, calendar, events, this.focus);
-		else if (this.view === "year") this.renderYear(root, calendar, events, this.focus);
+		// Day, month and year show each time a repeating event falls, and the holidays.
+		const each = (from: number, to: number): ChronicleEvent[] => occurrencesBetween(calendar, events, from, to, this.spec.holidays);
+		const focus = this.focus;
+		if (this.view === "day") this.renderDay(root, calendar, each(focus, focus + 1), focus);
+		else if (this.view === "week") {
+			const span = weekSpan(calendar, focus);
+			this.renderWeek(root, calendar, each(span.start, span.end), span);
+		} else if (this.view === "month") {
+			const span = pageSpan(calendar, pageOf(calendar, fromDay(calendar, focus)));
+			this.renderMonth(root, calendar, each(span.start, span.end), focus);
+		} else if (this.view === "year") {
+			const year = fromDay(calendar, focus).year;
+			this.renderYear(root, calendar, each(yearStart(calendar, year), yearStart(calendar, year + 1)), focus);
+		}
 		else if (this.spec.style === "scale") this.renderScale(root, calendar, events);
 		else this.renderTimeline(root, calendar, events);
 	}
@@ -126,11 +168,16 @@ export class ChronicleBlock extends MarkdownRenderChild {
 	/** Day, Month and Year, to switch between, the one shown pressed. */
 	private switcher(root: HTMLElement): void {
 		const bar = root.createDiv({ cls: "ac-switcher" });
-		for (const view of ["day", "month", "year"] as const) {
+		for (const view of ["day", "week", "month", "year"] as const) {
 			const b = bar.createEl("button", { text: view[0].toUpperCase() + view.slice(1), attr: { "aria-pressed": String(this.view === view) } });
 			if (this.view === view) b.addClass("is-active");
 			b.addEventListener("click", () => this.go(view, this.focus ?? 0));
 		}
+	}
+
+	/** The block's own look, or the one being tried in its style window. */
+	private look(): Look {
+		return this.preview ?? this.spec.look;
 	}
 
 	/** Whether a day is one of those picked out. */
@@ -252,7 +299,7 @@ export class ChronicleBlock extends MarkdownRenderChild {
 		});
 	}
 
-	private dayCell(cell: HTMLElement, calendar: Calendar, day: number, events: ChronicleEvent[], today: number | null, name?: string): void {
+	private dayCell(cell: HTMLElement, calendar: Calendar, day: number, events: ChronicleEvent[], today: number | null, name?: string, most = EVENTS_PER_DAY): void {
 		if (day === today) cell.addClass("is-today");
 		if (this.marked(day)) cell.addClass("is-marked");
 		const top = cell.createDiv({ cls: "ac-day-top" });
@@ -267,13 +314,59 @@ export class ChronicleBlock extends MarkdownRenderChild {
 		cell.addClass("has-events");
 		cell.setAttr("title", here.map((e) => e.title).join("\n"));
 		const list = cell.createEl("ul", { cls: "ac-day-events" });
-		for (const event of here.slice(0, EVENTS_PER_DAY)) {
+		for (const event of here.slice(0, most)) {
 			const item = list.createEl("li", { cls: event.end ? "is-span" : "" });
 			this.link(item, event);
 		}
-		if (here.length > EVENTS_PER_DAY) {
-			const more = here.slice(EVENTS_PER_DAY);
+		if (here.length > most) {
+			const more = here.slice(most);
 			list.createEl("li", { cls: "ac-more", text: `+ ${more.length} more`, attr: { title: more.map((e) => e.title).join("\n") } });
+		}
+	}
+
+	// ----------------------------------------------------------------------- week
+
+	/** A week: its days side by side, each with every event it's in; festival days in it too. */
+	private renderWeek(root: HTMLElement, calendar: Calendar, events: ChronicleEvent[], span: { start: number; end: number }): void {
+		const { start, end } = span;
+		this.header(
+			root,
+			calendar,
+			formatRange(calendar, { day: start, precision: "day" }, { day: end - 1, precision: "day" }),
+			{ label: "Show the whole month", run: () => this.go("month", start) },
+			(by) => this.step(by < 0 ? start - 1 : end),
+			"week"
+		);
+		const broad = events.filter((e) => !isDayEvent(e));
+		const daily = events.filter(isDayEvent);
+		const today = todayIn(calendar)?.day ?? null;
+		if (broad.length) {
+			const strip = root.createDiv({ cls: "ac-broad" });
+			for (const event of broad) {
+				const chip = strip.createDiv({ cls: "ac-broad-event" });
+				this.link(chip, event);
+				chip.createSpan({ cls: "ac-broad-when", text: whenText(calendar, event) });
+			}
+		}
+		const grid = root.createDiv({ cls: "ac-grid ac-week-grid" });
+		grid.style.setProperty("--ac-columns", String(end - start));
+		for (let day = start; day < end; day++) {
+			const weekday = weekdayOf(calendar, day);
+			const month = calendar.months[fromDay(calendar, day).month];
+			const head = grid.createDiv({ cls: "ac-weekday" });
+			if (weekday === null) {
+				head.addClass("ac-festival-head");
+				head.setText(month.festival ? month.name : "");
+			} else head.setText(calendar.weekdays[weekday].short ?? calendar.weekdays[weekday].name);
+		}
+		for (let day = start; day < end; day++) {
+			const cell = grid.createDiv({ cls: "ac-day ac-week-day" });
+			const date = fromDay(calendar, day);
+			const month = calendar.months[date.month];
+			if (month.festival) cell.addClass("ac-festival-day");
+			// The month's name where it starts, and on the week's first day.
+			const name = month.festival && monthLength(calendar, date.year, date.month) === 1 ? month.name : date.day === 1 || day === start ? `${date.day} ${month.short ?? month.name}` : undefined;
+			this.dayCell(cell, calendar, day, daily, today, name, Infinity);
 		}
 	}
 
@@ -364,6 +457,7 @@ export class ChronicleBlock extends MarkdownRenderChild {
 			const what = item.createDiv({ cls: "ac-what" });
 			this.link(what, event);
 			if (event.end) what.createSpan({ cls: "ac-length", text: lengthInWords(calendar, event.to - event.from) });
+			if (event.repeat) what.createSpan({ cls: "ac-repeats", text: event.repeat.text });
 		}
 	}
 
@@ -516,7 +610,8 @@ export class ChronicleBlock extends MarkdownRenderChild {
 			});
 		const { placed, rows } = packRows(visible);
 		const lanes = frame.createDiv({ cls: "ac-scale-rows" });
-		lanes.style.setProperty("height", `${Math.max(1, rows) * ROW_HEIGHT}px`);
+		const rowHeight = lookNumber(this.host.look(), this.look(), "row-height") ?? ROW_HEIGHT;
+		lanes.style.setProperty("height", `${Math.max(1, rows) * rowHeight}px`);
 		for (const tick of axis.querySelectorAll<HTMLElement>(".ac-tick.is-major")) {
 			lanes.createDiv({ cls: "ac-scale-rule" }).style.setProperty("left", tick.style.getPropertyValue("left"));
 		}
@@ -527,7 +622,7 @@ export class ChronicleBlock extends MarkdownRenderChild {
 		for (const { item, row } of placed) {
 			const { event, start: left, labelLeft, flipped } = item;
 			const el = lanes.createDiv({ cls: ["ac-scale-event", event.end ? "is-span" : "is-point"] });
-			el.style.setProperty("top", `${row * ROW_HEIGHT}px`);
+			el.style.setProperty("top", `${row * rowHeight}px`);
 			el.setAttr("title", `${event.title}\n${whenText(calendar, event)}`);
 			if (event.end) {
 				const bar = el.createDiv({ cls: "ac-scale-bar" });
@@ -580,7 +675,7 @@ export class ChronicleBlock extends MarkdownRenderChild {
 		for (const event of here) {
 			const item = list.createEl("li", { cls: isDayEvent(event) ? "" : "is-broad" });
 			this.link(item, event);
-			item.createSpan({ cls: "ac-when", text: whenText(calendar, event) });
+			item.createSpan({ cls: "ac-when", text: event.repeat ? repeatWords(event) : whenText(calendar, event) });
 		}
 	}
 
@@ -588,6 +683,10 @@ export class ChronicleBlock extends MarkdownRenderChild {
 
 	/** A link to an event's note, opened as any internal link is, with its hover preview. */
 	private link(parent: HTMLElement, event: ChronicleEvent): void {
+		if (event.holiday) {
+			holidayLabel(parent, event);
+			return;
+		}
 		const a = parent.createEl("a", { cls: "internal-link ac-link", text: event.title, href: event.path, attr: { "data-href": event.path } });
 		a.addEventListener("click", (evt) => {
 			evt.preventDefault();
@@ -635,6 +734,18 @@ function emptyText(calendar: Calendar, property: string): string {
 /** When an event was, in words: "July 20, 1969", "1939 – 1945". */
 function whenText(calendar: Calendar, event: ChronicleEvent): string {
 	return event.end ? formatRange(calendar, event.start, event.end) : formatDate(calendar, event.start);
+}
+
+/** How a repeating event repeats, and for "every year", how many years it's been: "every year · 32nd". */
+function repeatWords(event: ChronicleEvent): string {
+	const words = event.repeat?.text ?? "";
+	return event.years ? `${words} · ${ordinal(event.years)}` : words;
+}
+
+/** A calendar's holiday, by name: it has no note to link to. */
+export function holidayLabel(parent: HTMLElement, event: ChronicleEvent): void {
+	const label = parent.createSpan({ cls: "ac-holiday", text: event.title, attr: { title: `${event.title}: ${event.repeat?.text ?? ""}` } });
+	if (event.holiday?.color) label.style.setProperty("--ac-holiday", event.holiday.color);
 }
 
 /** A moon's phase, drawn: lit on the right as it waxes, on the left as it wanes. */

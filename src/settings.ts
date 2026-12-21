@@ -5,6 +5,7 @@
  */
 
 import { DEFAULT_ANVIL_FOLDER, cleanAnvilFolder } from "./kit/folders";
+import { Look, cleanLook } from "./views/look";
 
 export const DATA_VERSION = 2;
 
@@ -13,6 +14,8 @@ export interface PropertyNames {
 	date: string[];
 	end: string[];
 	calendar: string[];
+	/** How a note's event repeats: "every year" for a birthday. */
+	repeat: string[];
 }
 
 export interface ChroniclesData {
@@ -24,13 +27,15 @@ export interface ChroniclesData {
 	/** The calendar a note or block without one is in, by name. Empty: the first there is. */
 	defaultCalendar: string;
 	properties: PropertyNames;
+	/** How every block looks, unless it says otherwise. Empty: the theme's look. */
+	look: Look;
 }
 
 /** The suite's own property names start with anv-, so they never meet a vault's ordinary ones. */
-export const DEFAULT_PROPERTIES: PropertyNames = { date: ["anv-date"], end: ["anv-end"], calendar: ["anv-calendar"] };
+export const DEFAULT_PROPERTIES: PropertyNames = { date: ["anv-date"], end: ["anv-end"], calendar: ["anv-calendar"], repeat: ["anv-repeat"] };
 
 /** Version 1's defaults, before the anv- prefix: still these, they become the new ones. */
-const FIRST_DEFAULTS: PropertyNames = { date: ["date"], end: ["end"], calendar: ["calendar"] };
+const FIRST_DEFAULTS: Omit<PropertyNames, "repeat"> = { date: ["date"], end: ["end"], calendar: ["calendar"] };
 
 export function defaultData(): ChroniclesData {
 	return {
@@ -39,6 +44,7 @@ export function defaultData(): ChroniclesData {
 		folder: DEFAULT_ANVIL_FOLDER,
 		defaultCalendar: "",
 		properties: structuredClone(DEFAULT_PROPERTIES),
+		look: {},
 	};
 }
 
@@ -70,7 +76,9 @@ export function loadSettings(saved: unknown): ChroniclesData {
 		date: names(props.date, DEFAULT_PROPERTIES.date),
 		end: names(props.end, DEFAULT_PROPERTIES.end),
 		calendar: names(props.calendar, DEFAULT_PROPERTIES.calendar),
+		repeat: names(props.repeat, DEFAULT_PROPERTIES.repeat),
 	};
+	data.look = cleanLook(s.look);
 	const saidVersion = typeof s.dataVersion === "number" ? s.dataVersion : DATA_VERSION;
 	if (saidVersion < 2) {
 		for (const key of ["date", "end", "calendar"] as const) {

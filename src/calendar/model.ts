@@ -3,6 +3,8 @@
  * file. Plain code, no Obsidian. See DESIGN.md, "Calendars".
  */
 
+import { parseRepeat } from "./repeat";
+
 /** The file format's version, saved as `chronicles` in every calendar file. */
 export const CALENDAR_FORMAT = 1;
 
@@ -53,6 +55,16 @@ export interface Moon {
 	color?: string;
 }
 
+/** A day the calendar keeps every year, or as often as its rule says: "2nd Marketday of Thawmoot". */
+export interface Holiday {
+	name: string;
+	/** Its rule, in words: see repeat.ts. */
+	when: string;
+	/** How many days it lasts; 1 when not given. */
+	days?: number;
+	color?: string;
+}
+
 export interface Calendar {
 	name: string;
 	months: Month[];
@@ -63,6 +75,7 @@ export interface Calendar {
 	/** Forward eras by start, then a `before` era if there is one, last. */
 	eras: Era[];
 	moons: Moon[];
+	holidays: Holiday[];
 	hoursPerDay: number;
 	minutesPerHour: number;
 	/** How dates are written: see formatDate. */
@@ -207,6 +220,20 @@ export function readCalendar(raw: unknown, fallbackName = "Calendar"): ReadCalen
 		moons.push(moon);
 	});
 
+	const holidays: Holiday[] = [];
+	(Array.isArray(data.holidays) ? data.holidays : []).forEach((h, i) => {
+		const holidayName = isRecord(h) ? text(h.name) : "";
+		const when = isRecord(h) ? text(h.when) : "";
+		if (!isRecord(h) || !holidayName || !when) {
+			return void problems.push(`Holiday ${i + 1} needs a name and a rule for when it falls: it was left out.`);
+		}
+		const holiday: Holiday = { name: holidayName, when };
+		const days = whole(h.days);
+		if (days !== null && days > 1) holiday.days = days;
+		if (text(h.color)) holiday.color = text(h.color);
+		holidays.push(holiday);
+	});
+
 	const hoursPerDay = whole(data.hoursPerDay) ?? 24;
 	const minutesPerHour = whole(data.minutesPerHour) ?? 60;
 	const calendar: Calendar = {
@@ -217,12 +244,18 @@ export function readCalendar(raw: unknown, fallbackName = "Calendar"): ReadCalen
 		leap,
 		eras,
 		moons,
+		holidays,
 		hoursPerDay: hoursPerDay > 0 ? hoursPerDay : 24,
 		minutesPerHour: minutesPerHour > 0 ? minutesPerHour : 60,
 		format: text(data.format) || DEFAULT_FORMAT,
 		today: text(data.today),
 	};
 	if (hoursPerDay <= 0 || minutesPerHour <= 0) problems.push("Hours and minutes must be more than 0: 24 and 60 are used.");
+	// A rule that can't be read is kept, to mend, and said so; it falls on no day until then.
+	for (const holiday of holidays) {
+		const read = parseRepeat(calendar, holiday.when, { anchored: false });
+		if ("problem" in read) problems.push(`${holiday.name}: ${read.problem}`);
+	}
 	return { calendar, problems };
 }
 
@@ -237,6 +270,7 @@ export function writeCalendar(calendar: Calendar): Record<string, unknown> {
 		leap: calendar.leap,
 		eras: calendar.eras.map(({ start, ...e }) => (e.before ? e : { ...e, start })),
 		moons: calendar.moons,
+		...(calendar.holidays.length ? { holidays: calendar.holidays } : {}),
 		hoursPerDay: calendar.hoursPerDay,
 		minutesPerHour: calendar.minutesPerHour,
 		format: calendar.format,
