@@ -5,7 +5,7 @@ festivals, leap years, eras and moons can be whatever you like. Date your notes 
 calendars, and it shows them as months, years and timelines. It comes with the real-world
 Gregorian calendar too, so real history works the same way.
 
-> **Status: in development.** Not yet released. Calendars and timelines come first;
+> **Status: beta.** Install it with BRAT for now. Calendars and timelines come first;
 > journals, quest lists and a moving "today" for stories come after.
 
 ## Contents
@@ -31,9 +31,11 @@ Gregorian calendar too, so real history works the same way.
 
 ## Installing
 
-Anvil-Chronicles isn't released yet. When it is, it installs like the other Anvil
-plugins: from **Settings → Community plugins**, with BRAT
-(`Aventhar/anvil-chronicles`), or by hand from its latest release.
+Anvil-Chronicles is in beta and isn't in **Settings → Community plugins** yet. Install
+it with [BRAT](https://github.com/TfTHacker/obsidian42-brat): add the beta plugin
+`Aventhar/anvil-chronicles`. Or install it by hand: copy `main.js`, `manifest.json` and
+`styles.css` from the [latest release](https://github.com/Aventhar/anvil-chronicles/releases)
+into `.obsidian/plugins/anvil-chronicles/` in your vault, then turn it on.
 
 Requires Obsidian 1.14.0 or later. Works on desktop, phones and tablets.
 
