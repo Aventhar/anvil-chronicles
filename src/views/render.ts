@@ -6,6 +6,7 @@
  * the same class.
  */
 
+import { makeReorderable } from "../kit/ui/reorder";
 import { App, Keymap, MarkdownRenderChild, setIcon } from "obsidian";
 import type { Calendar, Moon } from "../calendar/model";
 import type { CalendarStore, StoredCalendar } from "../calendar/store";
@@ -400,6 +401,7 @@ export class ChronicleBlock extends MarkdownRenderChild {
 		};
 		const button = (icon: string, label: string, run: () => void): void => {
 			const b = tools.createEl("button", { cls: "clickable-icon", attr: { "aria-label": label } });
+			b.dataset.anvilItem = icon;
 			setIcon(b, icon);
 			b.addEventListener("click", run);
 		};
@@ -412,6 +414,7 @@ export class ChronicleBlock extends MarkdownRenderChild {
 		const today = todayIn(calendar);
 		if (today) {
 			const b = tools.createEl("button", { cls: "ac-today", text: "Today" });
+			b.dataset.anvilItem = "today";
 			b.addEventListener("click", () => {
 				const w = this.window ?? fit;
 				const half = (w.end - w.start) / 2;
@@ -420,6 +423,8 @@ export class ChronicleBlock extends MarkdownRenderChild {
 			});
 		}
 		tools.createSpan({ cls: "ac-scale-hint", text: "Drag to move; Ctrl or Cmd and scroll to zoom." });
+		// In the order the person dragged them into, the same on every timeline.
+		makeReorderable(this.host.app, tools, "anvil-chronicles.timeline-tools");
 
 		// Ctrl or Cmd with the wheel, or a pinch, zooms where the pointer is; sideways, moves.
 		frame.addEventListener(

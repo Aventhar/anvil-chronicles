@@ -203,6 +203,9 @@ bar as long as it lasted, under an axis of years, months or days.
 - Zoom with the buttons above it, or hold **Ctrl** (or **⌘**) and scroll, or pinch. It
   zooms from thousands of years down to single days.
 - **Show every event** zooms back out to fit them all; **Today** centers on today.
+- Drag these buttons onto each other to put them in the order you like, or
+  right-click one for **Move left**, **Move right** and **Reset toolbar order**. Every
+  timeline follows the same order.
 
 Add `from:` and `to:` to either style to show only part of history:
 
