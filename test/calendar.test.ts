@@ -13,7 +13,7 @@ import {
 	yearOf,
 	yearStart,
 } from "../src/calendar/reckon";
-import { formatDate, ordinal, parseDate, spanOf } from "../src/calendar/dates";
+import { formatDate, formatRange, ordinal, parseDate, spanOf, todayIn } from "../src/calendar/dates";
 import { GREGORIAN, REACH } from "../src/calendar/samples";
 
 const greg = readCalendar(GREGORIAN).calendar;
@@ -136,6 +136,12 @@ describe("reading dates", () => {
 		expect(parseDate(greg, "-43-3-15")).toEqual(parseDate(greg, "March 15, 44 BCE"));
 	});
 
+	it("in Obsidian's own date and time", () => {
+		expect(parseDate(greg, "2026-12-21")).toEqual({ day: 739970, precision: "day" });
+		expect(parseDate(greg, "2026-12-21T09:05")).toEqual({ day: 739970, precision: "day", minutes: 545 });
+		expect(parseDate(greg, "2026-12-21T09:05:30")).toEqual({ day: 739970, precision: "day", minutes: 545 });
+	});
+
 	it("with a time", () => {
 		expect(parseDate(reach, "15 Seedwake 1042 14:30")).toEqual({ day: reachDay(1042, "Seedwake", 15), precision: "day", minutes: 870 });
 		expect(parseDate(reach, "15 Seedwake 1042 25:00")).toBeNull();
@@ -180,8 +186,34 @@ describe("writing dates", () => {
 		}
 	});
 
+	it("as ranges, what they share said once", () => {
+		const r = (cal: typeof greg, a: string, b: string): string => {
+			const start = parseDate(cal, a);
+			const end = parseDate(cal, b);
+			return start && end ? formatRange(cal, start, end) : "";
+		};
+		expect(r(reach, "5 Thawmoot 1042", "14 Thawmoot 1042")).toBe("5 – 14 Thawmoot 1042 AF");
+		expect(r(reach, "5 Thawmoot 1042", "14 Seedwake 1042")).toBe("5 Thawmoot – 14 Seedwake 1042 AF");
+		expect(r(greg, "July 16, 1969", "July 24, 1969")).toBe("July 16 – July 24, 1969");
+		expect(r(greg, "1939-09-01", "1945-09-02")).toBe("September 1, 1939 – September 2, 1945");
+		expect(r(greg, "27 BCE", "476")).toBe("27 BCE – 476 CE");
+		expect(r(greg, "1347", "1351")).toBe("1347 – 1351");
+		expect(r(greg, "July 1969", "July 1969")).toBe("July 1969");
+	});
+
 	it("with ordinals", () => {
 		expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111].map(ordinal).join(" ")).toBe("1st 2nd 3rd 4th 11th 12th 13th 21st 22nd 101st 111th");
+	});
+});
+
+describe("today", () => {
+	it("is the computer's date in the Gregorian calendar", () => {
+		expect(todayIn(greg, new Date(2026, 11, 21, 23, 30))).toEqual({ day: 739970, precision: "day" });
+	});
+
+	it("is the calendar's own in an invented one", () => {
+		expect(todayIn(reach)).toEqual(parseDate(reach, "1 Thawmoot 1042 AF"));
+		expect(todayIn({ ...reach, today: "" })).toBeNull();
 	});
 });
 

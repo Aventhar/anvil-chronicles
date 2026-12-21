@@ -1,0 +1,148 @@
+/**
+ * The scaled timeline's arithmetic: which marks its axis gets at a zoom, from
+ * thousands of years down to days, and which row each event goes in so none
+ * overlaps. Plain code, no Obsidian.
+ */
+
+import type { Calendar } from "../calendar/model";
+import { formatDate } from "../calendar/dates";
+import { commonYearDays, fromDay, monthLength, toDay, yearOf, yearStart } from "../calendar/reckon";
+
+/** A mark on the axis: where, what it says, and whether it begins something larger. */
+export interface Tick {
+	day: number;
+	label: string;
+	major: boolean;
+}
+
+export type TickUnit = "day" | "month" | "year";
+
+const DAY_STEPS = [1, 2, 5, 10];
+const MONTH_STEPS = [1, 2, 3, 6];
+const YEAR_STEPS = [1, 2, 5];
+
+/** The step the axis counts in, for a span of days and at most `most` marks. */
+export function tickStep(calendar: Calendar, span: number, most: number): { unit: TickUnit; step: number } {
+	const year = Math.max(1, commonYearDays(calendar));
+	const ordinary = calendar.months.filter((m) => !m.festival).length || 1;
+	const month = year / ordinary;
+	const limit = Math.max(1, most);
+	for (const step of DAY_STEPS) if (span / step <= limit) return { unit: "day", step };
+	for (const step of MONTH_STEPS) if (span / (step * month) <= limit) return { unit: "month", step };
+	for (let scale = 1; ; scale *= 10) {
+		for (const base of YEAR_STEPS) {
+			const step = base * scale;
+			if (span / (step * year) <= limit || step >= 1e9) return { unit: "year", step };
+		}
+	}
+}
+
+/** The marks for the days from `start` to `end`, at most about `most` of them. */
+export function ticksFor(calendar: Calendar, start: number, end: number, most: number): Tick[] {
+	const { unit, step } = tickStep(calendar, end - start, most);
+	if (unit === "year") return yearTicks(calendar, start, end, step);
+	if (unit === "month") return monthTicks(calendar, start, end, step);
+	return dayTicks(calendar, start, end, step);
+}
+
+/**
+ * Years whose number, as shown in its era, is a multiple of the step: 1900, 2000;
+ * 500 BCE, 400 BCE. Each era counts from its own start, so each is stepped apart.
+ */
+function yearTicks(calendar: Calendar, start: number, end: number, step: number): Tick[] {
+	const first = yearOf(calendar, Math.floor(start));
+	const last = yearOf(calendar, Math.ceil(end));
+	const forward = calendar.eras.filter((e) => !e.before).sort((a, b) => a.start - b.start);
+	// Stretches of internal years each counted one way, and the internal year shown as 0.
+	const stretches: Array<{ from: number; to: number; zero: number; down: boolean }> = [];
+	if (!forward.length) stretches.push({ from: first, to: last, zero: 0, down: false });
+	else {
+		const before = calendar.eras.some((e) => e.before);
+		// Before the first era: counted down from it, when an era is named for that.
+		stretches.push({ from: first, to: Math.min(last, forward[0].start - 1), zero: before ? forward[0].start : forward[0].start - 1, down: before });
+		forward.forEach((era, i) => {
+			const next = forward[i + 1]?.start ?? Infinity;
+			stretches.push({ from: Math.max(first, era.start), to: Math.min(last, next - 1), zero: era.start - 1, down: false });
+		});
+	}
+	const ticks: Tick[] = [];
+	for (const s of stretches) {
+		if (s.from > s.to) continue;
+		// Shown year: s.down ? zero - y : y - zero. A multiple of step: y ≡ zero (mod step).
+		let y = s.zero + Math.ceil((s.from - s.zero) / step) * step;
+		for (; y <= s.to; y += step) {
+			const day = yearStart(calendar, y);
+			if (day < start || day > end) continue;
+			ticks.push({ day, label: formatDate(calendar, { day, precision: "year" }), major: (y - s.zero) % (step * 10) === 0 });
+		}
+	}
+	return ticks.sort((a, b) => a.day - b.day);
+}
+
+/** Every step-th ordinary month, counted from each year's first; a year's first named with it. */
+function monthTicks(calendar: Calendar, start: number, end: number, step: number): Tick[] {
+	const ticks: Tick[] = [];
+	for (let year = yearOf(calendar, Math.floor(start)); year <= yearOf(calendar, Math.ceil(end)); year++) {
+		let ordinal = 0;
+		calendar.months.forEach((month, index) => {
+			if (month.festival) return;
+			const here = ordinal++;
+			if (here % step) return;
+			const day = toDay(calendar, { year, month: index, day: 1 });
+			if (day < start || day > end) return;
+			const major = here === 0;
+			ticks.push({
+				day,
+				label: major ? formatDate(calendar, { day, precision: "month" }) : (month.short ?? month.name),
+				major,
+			});
+		});
+	}
+	return ticks;
+}
+
+/** Every step-th day of each month, from its first; a month's first named with it. */
+function dayTicks(calendar: Calendar, start: number, end: number, step: number): Tick[] {
+	const ticks: Tick[] = [];
+	for (let day = Math.ceil(start); day <= end; day++) {
+		const date = fromDay(calendar, day);
+		const month = calendar.months[date.month];
+		if (month.festival) {
+			if (date.day === 1) ticks.push({ day, label: month.name, major: true });
+			continue;
+		}
+		if ((date.day - 1) % step) continue;
+		// Near a month's end, a mark too close to the next month's first is left out.
+		if (date.day > 1 && monthLength(calendar, date.year, date.month) - date.day + 1 < step / 2) continue;
+		const major = date.day === 1;
+		ticks.push({ day, label: major ? `${date.day} ${month.short ?? month.name}` : String(date.day), major });
+	}
+	return ticks;
+}
+
+/** An event laid out: its row, and where it reaches, in pixels. */
+export interface Placed<T> {
+	item: T;
+	row: number;
+	left: number;
+	right: number;
+}
+
+/**
+ * Puts each item in the first row where it doesn't touch the one before it. Items
+ * come with where they begin and how far they reach, label included, in pixels; they
+ * are taken in order of beginning.
+ */
+export function packRows<T>(items: Array<{ item: T; left: number; right: number }>, gap = 8): { placed: Array<Placed<T>>; rows: number } {
+	const ends: number[] = [];
+	const placed: Array<Placed<T>> = [];
+	for (const entry of [...items].sort((a, b) => a.left - b.left)) {
+		let row = ends.findIndex((reach) => reach + gap <= entry.left);
+		if (row < 0) {
+			row = ends.length;
+			ends.push(entry.right);
+		} else ends[row] = entry.right;
+		placed.push({ ...entry, row });
+	}
+	return { placed, rows: ends.length };
+}

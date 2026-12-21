@@ -12,6 +12,7 @@ export default defineConfig([
 		"version-bump.mjs",
 		"vitest.config.mjs",
 		"stylelint.config.mjs",
+		"scripts",
 	]),
 	...obsidianmd.configs.recommended,
 	{

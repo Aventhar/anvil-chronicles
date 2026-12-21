@@ -81,13 +81,17 @@ A time of day, when given, is minutes after midnight, in the calendar's own hour
 
 A note says when it happened in properties:
 
-| Property   | Meaning                                                      |
-|------------|--------------------------------------------------------------|
-| `date`     | When it happened, or began.                                  |
-| `end`      | When it ended, for something that lasted.                    |
-| `calendar` | Which calendar, by name. Missing: the default calendar.      |
+| Property       | Meaning                                                  |
+|----------------|----------------------------------------------------------|
+| `anv-date`     | When it happened, or began.                              |
+| `anv-end`      | When it ended, for something that lasted.                |
+| `anv-calendar` | Which calendar, by name. Missing: the default calendar.  |
 
-Property names can be renamed in settings, as Tools lets for its properties.
+Every property the suite adds to or reads from notes by default starts with `anv-`, so
+it never meets a vault's own (a plain `date` is common for when a note was written).
+Property names can be renamed in settings, as Tools lets for its properties. Settings
+saved before the prefix (data version 1) still holding the old defaults are read as
+the new ones.
 
 Dates are written in the calendar's own words, and read leniently:
 
@@ -101,11 +105,28 @@ Dates are written in the calendar's own words, and read leniently:
 
 ## Timelines
 
-A timeline is a code block, `anvil-chronicles`, whose source picks the notes: a folder,
-a tag, or a property, as Layouts' and Tools' rules do. It draws events at their dates
-along an axis of the calendar's years, months and days, with spans for what lasted and
-for dates known only to the month or year. Each event links to its note. A full view
-of the same timeline can be opened in a tab.
+A timeline is a code block, `anvil-chronicles`, whose source picks the notes by folder
+and tag. Two styles:
+
+- **list** (default): events down the page in order, a bar for what lasted.
+- **scale**: across the page, to scale, under an axis whose marks suit the zoom: years
+  in round steps counted the right way in each era (500 BCE, 400 BCE … 1900, 2000),
+  months, or days, festivals by name. Events go in the first row with room, their
+  names included; a name near the right edge goes before its dot. Dragged to move,
+  zoomed with buttons, Ctrl/Cmd + wheel, or a pinch, from all events ×100 down to
+  three days. The zoom is the block's own and isn't saved. (src/views/scale.ts)
+
+Blocks also show a **day**: weekday, moons, and the events it's part of. Day numbers
+in a month or year open the day; a day's or month's title opens the level above.
+
+## The Anvil sidebar
+
+A **Chronicles** section (order 25: after scene and layout, before Tools' note
+section), shown while there's a calendar. For the note in front: its date in words and
+how long it lasted, or why its date can't be read, or a button to date it today; a
+small Day / Month / Year calendar of its calendar (the same block class, compact) with
+the note's days picked out, the view chosen kept as notes change; and "Around then",
+the two events before and after it in that calendar.
 
 ## Presets
 
@@ -114,9 +135,20 @@ of the same timeline can be opened in a tab.
   historical events while Chronicles is being built.
 - **Reckoning of the Reach**: an invented calendar showing what a calendar can hold.
 
+## Samples
+
+examples/Anvil-Chronicles Examples: seventeen event notes of an invented history of the
+Reach (the world of Anvil-Landmarks' Ashen Reach sample: Port Halloway, Lantern Rock)
+and a guide note with every kind of block. Text only and small, so they're built into
+main.js (scripts/example-files.mjs, esbuild `define`) rather than downloaded as
+Landmarks' pictures are: installing works offline and needs no public repository.
+Installed from Settings into `<Anvil>/Samples/Chronicles` or a folder chosen; the
+blocks' `folder:` lines are pointed at it; existing files are kept; the Reckoning of
+the Reach is added when the vault has no calendar of that name. Tests check that every
+sample date reads and every block is valid.
+
 ## Not yet
 
 - Story time (goal 3): journals, quests, a moving "today", day and week views.
-- Calendar views in the Anvil sidebar, following the note open.
 - Converting between two calendars of the same world (a shared day number makes it
   possible: each calendar would say which of its days is the other's day 0).

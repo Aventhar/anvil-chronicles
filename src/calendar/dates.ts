@@ -48,8 +48,11 @@ export function parseDate(calendar: Calendar, input: string): Moment | null {
 	if (!text) return null;
 
 	// A time at the end: 14:30.
+	// Obsidian's own date and time: 2024-05-01T14:30.
+	text = text.replace(/^(-?\d+-\d+-\d+)t(?=\d)/, "$1 ");
+
 	let minutes: number | undefined;
-	const time = /\s(\d{1,3}):(\d{1,3})$/.exec(` ${text}`);
+	const time = /\s(\d{1,3}):(\d{1,3})(?::\d{1,3}(?:\.\d+)?)?(?:z|[+-]\d{2}:?\d{2})?$/.exec(` ${text}`);
 	if (time) {
 		const hour = Number(time[1]);
 		const minute = Number(time[2]);
@@ -142,10 +145,11 @@ export function ordinal(n: number): string {
  * A moment in words. For a day, the calendar's format, whose tokens are:
  * {d} day, {dd} two-digit day, {do} 1st, {month} name, {mon} short name, {m} month
  * number, {y} year in its era, {era} the era's short name, {Era} its full name,
- * {weekday}, {wd} short weekday. A quiet era's names are left out. A month is "{month} {y} {era}", a year "{y} {era}".
+ * {weekday}, {wd} short weekday. A quiet era's names are left out, unless
+ * `quietEra` asks for them. A month is "{month} {y} {era}", a year "{y} {era}".
  * A time, when there is one, follows.
  */
-export function formatDate(calendar: Calendar, moment: Moment, format = calendar.format): string {
+export function formatDate(calendar: Calendar, moment: Moment, format = calendar.format, options: { quietEra?: boolean } = {}): string {
 	const date = fromDay(calendar, moment.day);
 	const { era, year } = eraYearOf(calendar, date.year);
 	const month = calendar.months[date.month];
@@ -161,8 +165,8 @@ export function formatDate(calendar: Calendar, moment: Moment, format = calendar
 		mon: month.short ?? month.name,
 		m: String(date.month + 1),
 		y: String(year),
-		era: era && !era.quiet ? era.short : "",
-		Era: era && !era.quiet ? era.name : "",
+		era: era && (!era.quiet || options.quietEra) ? era.short : "",
+		Era: era && (!era.quiet || options.quietEra) ? era.name : "",
 		weekday: weekday === null ? "" : calendar.weekdays[weekday].name,
 		wd: weekday === null ? "" : (calendar.weekdays[weekday].short ?? calendar.weekdays[weekday].name),
 	};
@@ -181,4 +185,45 @@ export function formatTime(calendar: Calendar, minutes: number): string {
 	const hour = Math.floor(minutes / calendar.minutesPerHour);
 	const minute = minutes % calendar.minutesPerHour;
 	return `${hour}:${String(minute).padStart(String(calendar.minutesPerHour - 1).length, "0")}`;
+}
+
+/** Days from 1 January of the year 1 to 1 January 1970, counting as the Gregorian calendar does. */
+const UNIX_EPOCH_DAY = 719162;
+
+/**
+ * Today in a calendar: its own today, or the computer's date for "system". Null when
+ * it has none, or what it has can't be read.
+ */
+export function todayIn(calendar: Calendar, now: Date = new Date()): Moment | null {
+	if (calendar.today.toLowerCase() === "system") {
+		const local = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+		return { day: UNIX_EPOCH_DAY + Math.round(local / 86_400_000), precision: "day" };
+	}
+	const moment = calendar.today ? parseDate(calendar, calendar.today) : null;
+	return moment ? { day: moment.day, precision: "day" } : null;
+}
+
+/**
+ * From one moment to another, in words, what they share said once: "5 – 14 Thawmoot
+ * 1042 AF", "July 16 – July 24, 1969". Across eras each says its own, a quiet one
+ * too: "27 BCE – 476 CE".
+ */
+export function formatRange(calendar: Calendar, start: Moment, end: Moment): string {
+	const startEra = eraYearOf(calendar, fromDay(calendar, start.day).year).era;
+	const endEra = eraYearOf(calendar, fromDay(calendar, end.day).year).era;
+	const quietEra = startEra !== endEra;
+	const a = formatDate(calendar, start, calendar.format, { quietEra });
+	const b = formatDate(calendar, end, calendar.format, { quietEra });
+	if (a === b) return a;
+	if (start.minutes !== undefined || end.minutes !== undefined || start.precision !== end.precision) return `${a} – ${b}`;
+	const wordsA = a.split(" ");
+	const wordsB = b.split(" ");
+	let shared = 0;
+	while (shared < wordsA.length - 1 && shared < wordsB.length - 1 && wordsA[wordsA.length - 1 - shared] === wordsB[wordsB.length - 1 - shared]) shared++;
+	if (!shared) return `${a} – ${b}`;
+	const head = wordsA
+		.slice(0, wordsA.length - shared)
+		.join(" ")
+		.replace(/,$/, "");
+	return `${head} – ${b}`;
 }

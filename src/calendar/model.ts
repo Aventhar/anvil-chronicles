@@ -67,6 +67,11 @@ export interface Calendar {
 	minutesPerHour: number;
 	/** How dates are written: see formatDate. */
 	format: string;
+	/**
+	 * Today in this calendar: a date in its own words, which moves as a story does, or
+	 * "system" for the computer's own date (for the Gregorian calendar). Empty: none.
+	 */
+	today: string;
 }
 
 export const DEFAULT_FORMAT = "{d} {month} {y} {era}";
@@ -215,6 +220,7 @@ export function readCalendar(raw: unknown, fallbackName = "Calendar"): ReadCalen
 		hoursPerDay: hoursPerDay > 0 ? hoursPerDay : 24,
 		minutesPerHour: minutesPerHour > 0 ? minutesPerHour : 60,
 		format: text(data.format) || DEFAULT_FORMAT,
+		today: text(data.today),
 	};
 	if (hoursPerDay <= 0 || minutesPerHour <= 0) problems.push("Hours and minutes must be more than 0: 24 and 60 are used.");
 	return { calendar, problems };
@@ -234,5 +240,6 @@ export function writeCalendar(calendar: Calendar): Record<string, unknown> {
 		hoursPerDay: calendar.hoursPerDay,
 		minutesPerHour: calendar.minutesPerHour,
 		format: calendar.format,
+		...(calendar.today ? { today: calendar.today } : {}),
 	};
 }

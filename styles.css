@@ -336,6 +336,33 @@ button.anvil-color-swatch:focus-visible {
 	height: 16px;
 }
 
+/* Dragging a section by its heading: where it will go, a line above or below another. */
+.anvil-sidebar-section {
+	position: relative;
+}
+
+.anvil-sidebar-section.is-dragging {
+	opacity: 0.5;
+}
+
+.anvil-sidebar-section.is-drop-before::before,
+.anvil-sidebar-section.is-drop-after::after {
+	position: absolute;
+	right: 0;
+	left: 0;
+	height: 2px;
+	background-color: var(--interactive-accent);
+	content: "";
+}
+
+.anvil-sidebar-section.is-drop-before::before {
+	top: -1px;
+}
+
+.anvil-sidebar-section.is-drop-after::after {
+	bottom: calc(-1 * var(--anvil-space-4) / 2 - 1px);
+}
+
 .anvil-sidebar-section.is-folded .anvil-sidebar-chevron {
 	transform: rotate(-90deg);
 }
@@ -372,3 +399,758 @@ button.anvil-color-swatch:focus-visible {
 	max-width: 100%;
 }
 /* anvil-kit:tokens:end */
+
+/* ------------------------------------------------------------------ blocks -- */
+
+.anvil-chronicles {
+	--ac-line: var(--anvil-border);
+	--ac-today: var(--interactive-accent);
+	--ac-event: var(--text-accent);
+	margin-block: var(--anvil-space-4);
+	font-size: var(--anvil-text-small);
+}
+
+.anvil-chronicles .ac-block-title {
+	margin-bottom: var(--anvil-space-4);
+	font-size: var(--anvil-text-medium);
+	font-weight: var(--font-semibold);
+}
+
+.anvil-chronicles .ac-empty {
+	padding: var(--anvil-space-5);
+	border: 1px dashed var(--ac-line);
+	border-radius: var(--anvil-radius-m);
+	color: var(--anvil-muted);
+}
+
+.anvil-chronicles .ac-problems {
+	margin: 0 0 var(--anvil-space-4);
+	padding-inline-start: var(--anvil-space-6);
+	color: var(--anvil-error);
+}
+
+/* The month or year, with buttons to step through them. */
+.anvil-chronicles .ac-head {
+	display: flex;
+	align-items: center;
+	gap: var(--anvil-space-2);
+	margin-bottom: var(--anvil-space-4);
+}
+
+.anvil-chronicles .ac-title {
+	flex: 1;
+	text-align: center;
+	font-size: var(--anvil-text-medium);
+	font-weight: var(--font-semibold);
+}
+
+.anvil-chronicles button.ac-title {
+	padding: 0;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	cursor: pointer;
+}
+
+.anvil-chronicles button.ac-title:hover {
+	color: var(--anvil-accent);
+}
+
+.anvil-chronicles .ac-today {
+	font-size: var(--anvil-text-smaller);
+}
+
+/* Links to events' notes. */
+.anvil-chronicles .ac-link {
+	color: var(--ac-event);
+	text-decoration: none;
+}
+
+.anvil-chronicles .ac-link:hover {
+	text-decoration: underline;
+}
+
+/* ------------------------------------------------------------------- month -- */
+
+.anvil-chronicles .ac-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--ac-columns, 7), minmax(0, 1fr));
+	border-top: 1px solid var(--ac-line);
+	border-left: 1px solid var(--ac-line);
+}
+
+.anvil-chronicles .ac-weekday {
+	padding: var(--anvil-space-2);
+	border-right: 1px solid var(--ac-line);
+	border-bottom: 1px solid var(--ac-line);
+	background-color: var(--anvil-panel);
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-smaller);
+	text-align: center;
+}
+
+.anvil-chronicles .ac-day {
+	min-height: 5.5em;
+	padding: var(--anvil-space-2);
+	border-right: 1px solid var(--ac-line);
+	border-bottom: 1px solid var(--ac-line);
+	overflow: hidden;
+}
+
+.anvil-chronicles .ac-day.is-outside {
+	background-color: var(--anvil-panel);
+}
+
+.anvil-chronicles .ac-day-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--anvil-space-2);
+}
+
+.anvil-chronicles .ac-day-number {
+	color: var(--anvil-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.anvil-chronicles .ac-day.is-today .ac-day-number {
+	color: var(--ac-today);
+	font-weight: var(--font-bold);
+}
+
+.anvil-chronicles .ac-day.is-today {
+	box-shadow: inset 0 0 0 2px var(--ac-today);
+}
+
+.anvil-chronicles .ac-moons {
+	display: inline-flex;
+	gap: var(--anvil-space-1);
+}
+
+.anvil-chronicles .ac-moon {
+	display: block;
+}
+
+.anvil-chronicles .ac-moon-dark {
+	fill: var(--background-modifier-border);
+	stroke: var(--text-faint);
+	stroke-width: 0.5;
+}
+
+.anvil-chronicles .ac-moon-lit {
+	fill: var(--text-muted);
+}
+
+.anvil-chronicles .ac-day-events {
+	margin: var(--anvil-space-2) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.anvil-chronicles .ac-day-events li {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	line-height: 1.4;
+}
+
+/* A day inside an event that lasts: a bar at its edge. */
+.anvil-chronicles .ac-day-events li.is-span {
+	padding-inline-start: var(--anvil-space-2);
+	border-inline-start: 2px solid var(--ac-event);
+}
+
+.anvil-chronicles .ac-more {
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-smaller);
+}
+
+/* Festival days, outside the week: a strip of their own above or below the month. */
+.anvil-chronicles .ac-festival {
+	display: flex;
+	margin-block: var(--anvil-space-3);
+	border: 1px solid var(--ac-line);
+	border-radius: var(--anvil-radius-s);
+	background-color: var(--anvil-panel);
+}
+
+.anvil-chronicles .ac-festival-day {
+	flex: 1;
+	min-height: 3em;
+	border-bottom: none;
+}
+
+.anvil-chronicles .ac-festival-day:last-child {
+	border-right: none;
+}
+
+.anvil-chronicles .ac-festival-day .ac-day-number {
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+}
+
+/* Events known to the month or year, not the day, listed above the grid. */
+.anvil-chronicles .ac-broad {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--anvil-space-2) var(--anvil-space-5);
+	margin-bottom: var(--anvil-space-4);
+}
+
+.anvil-chronicles .ac-broad-when {
+	margin-inline-start: var(--anvil-space-3);
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-smaller);
+}
+
+/* -------------------------------------------------------------------- year -- */
+
+.anvil-chronicles .ac-year-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(11em, 1fr));
+	gap: var(--anvil-space-6);
+}
+
+.anvil-chronicles .ac-mini-title {
+	display: block;
+	width: 100%;
+	margin-bottom: var(--anvil-space-2);
+	padding: 0;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font-weight: var(--font-semibold);
+	text-align: start;
+	cursor: pointer;
+}
+
+.anvil-chronicles .ac-mini-title:hover {
+	color: var(--anvil-accent);
+}
+
+.anvil-chronicles .ac-mini-grid {
+	display: grid;
+	grid-template-columns: repeat(var(--ac-columns, 7), minmax(0, 1fr));
+	gap: var(--anvil-space-1);
+	font-size: var(--anvil-text-smaller);
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+
+.anvil-chronicles .ac-mini-weekday {
+	color: var(--anvil-faint);
+}
+
+.anvil-chronicles .ac-mini-day {
+	border-radius: var(--anvil-radius-s);
+	line-height: 1.7;
+}
+
+.anvil-chronicles .ac-mini-day.has-events {
+	background-color: hsla(var(--interactive-accent-hsl), 0.2);
+	color: var(--text-normal);
+	cursor: pointer;
+}
+
+.anvil-chronicles .ac-mini-day.is-today {
+	box-shadow: inset 0 0 0 1.5px var(--ac-today);
+}
+
+.anvil-chronicles .ac-mini-festivals {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--anvil-space-2);
+	margin-top: var(--anvil-space-2);
+	font-size: var(--anvil-text-smaller);
+}
+
+.anvil-chronicles .ac-mini-festival {
+	padding-inline: var(--anvil-space-2);
+	border: 1px solid var(--ac-line);
+	color: var(--anvil-muted);
+}
+
+/* ---------------------------------------------------------------- timeline -- */
+
+.anvil-chronicles .ac-line {
+	position: relative;
+	margin: 0;
+	padding: 0 0 0 var(--anvil-space-7);
+	list-style: none;
+}
+
+/* The line itself, down the left. */
+.anvil-chronicles .ac-line::before {
+	position: absolute;
+	top: var(--anvil-space-2);
+	bottom: var(--anvil-space-2);
+	left: 7px;
+	width: 2px;
+	background-color: var(--ac-line);
+	content: "";
+}
+
+.anvil-chronicles .ac-event {
+	position: relative;
+	margin-bottom: var(--anvil-space-4);
+}
+
+/* Each event's dot on the line; one that lasted, a bar. */
+.anvil-chronicles .ac-event::before {
+	position: absolute;
+	top: 0.45em;
+	left: calc(-1 * var(--anvil-space-7) + 3px);
+	width: 10px;
+	height: 10px;
+	border: 2px solid var(--ac-event);
+	border-radius: 50%;
+	background-color: var(--background-primary);
+	content: "";
+}
+
+.anvil-chronicles .ac-event.is-span::before {
+	height: calc(100% - 0.2em);
+	border-radius: 5px;
+	background-color: var(--ac-event);
+}
+
+.anvil-chronicles .ac-when {
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-smaller);
+	font-weight: var(--font-semibold);
+	font-variant-numeric: tabular-nums;
+}
+
+.anvil-chronicles .ac-what {
+	font-size: var(--font-text-size);
+}
+
+.anvil-chronicles .ac-length {
+	margin-inline-start: var(--anvil-space-4);
+	color: var(--anvil-faint);
+	font-size: var(--anvil-text-smaller);
+}
+
+/* --------------------------------------------------------------------- day -- */
+
+/* Day numbers open the day. */
+.anvil-chronicles button.ac-day-number {
+	height: auto;
+	padding: 0 var(--anvil-space-1);
+	background: none;
+	box-shadow: none;
+	font-size: inherit;
+	cursor: pointer;
+}
+
+.anvil-chronicles button.ac-day-number:hover {
+	color: var(--anvil-accent);
+}
+
+.anvil-chronicles .ac-mini-day {
+	cursor: pointer;
+}
+
+.anvil-chronicles .ac-mini-day:hover {
+	color: var(--anvil-accent);
+}
+
+/* The days of the note's own event, in the sidebar. */
+.anvil-chronicles .ac-day.is-marked {
+	background-color: hsla(var(--interactive-accent-hsl), 0.12);
+}
+
+.anvil-chronicles .ac-mini-day.is-marked {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.anvil-chronicles .ac-day-moons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--anvil-space-2) var(--anvil-space-5);
+	margin-bottom: var(--anvil-space-4);
+	color: var(--anvil-muted);
+}
+
+.anvil-chronicles .ac-day-moon {
+	display: flex;
+	align-items: center;
+	gap: var(--anvil-space-2);
+}
+
+.anvil-chronicles .ac-day-none {
+	color: var(--anvil-muted);
+}
+
+.anvil-chronicles .ac-day-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.anvil-chronicles .ac-day-list li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 var(--anvil-space-3);
+	padding-block: var(--anvil-space-2);
+	border-bottom: 1px solid var(--ac-line);
+}
+
+.anvil-chronicles .ac-day-list li.is-broad .ac-link {
+	font-style: italic;
+}
+
+.anvil-chronicles.ac-day.is-marked .ac-title {
+	color: var(--anvil-accent);
+}
+
+/* Day, Month, Year, in the sidebar. */
+.anvil-chronicles .ac-switcher {
+	display: flex;
+	margin-bottom: var(--anvil-space-3);
+	border: 1px solid var(--ac-line);
+	border-radius: var(--anvil-radius-s);
+	overflow: hidden;
+}
+
+.anvil-chronicles .ac-switcher button {
+	flex: 1;
+	height: auto;
+	padding: var(--anvil-space-1) var(--anvil-space-2);
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-smaller);
+}
+
+.anvil-chronicles .ac-switcher button + button {
+	border-inline-start: 1px solid var(--ac-line);
+}
+
+.anvil-chronicles .ac-switcher button.is-active {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+/* Small, for a narrow panel. */
+.anvil-chronicles.ac-compact {
+	margin-block: 0;
+}
+
+.anvil-chronicles.ac-compact .ac-title {
+	min-width: 0;
+	font-size: var(--anvil-text-small);
+	overflow-wrap: anywhere;
+}
+
+.anvil-chronicles.ac-compact .ac-head .ac-nav,
+.anvil-chronicles.ac-compact .ac-head .ac-today {
+	flex: none;
+}
+
+.anvil-chronicles.ac-compact .ac-head {
+	gap: 0;
+	margin-bottom: var(--anvil-space-2);
+}
+
+.anvil-chronicles.ac-compact .ac-day {
+	min-height: 2.6em;
+	padding: var(--anvil-space-1);
+}
+
+.anvil-chronicles.ac-compact .ac-day-top {
+	flex-direction: column;
+	align-items: center;
+	gap: 0;
+}
+
+.anvil-chronicles.ac-compact .ac-day-events,
+.anvil-chronicles.ac-compact .ac-broad {
+	display: none;
+}
+
+/* In a small month, a day with events is tinted; its names are in its tooltip and the day view. */
+.anvil-chronicles.ac-compact .ac-day.has-events .ac-day-number {
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+	box-shadow: inset 0 -2px 0 var(--ac-event);
+}
+
+.anvil-chronicles.ac-compact .ac-weekday {
+	padding: var(--anvil-space-1) 0;
+	overflow: hidden;
+	white-space: nowrap;
+}
+
+.anvil-chronicles.ac-compact .ac-year-grid {
+	grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr));
+	gap: var(--anvil-space-4);
+}
+
+/* ------------------------------------------------------- scaled timeline -- */
+
+.anvil-chronicles .ac-scale-tools {
+	display: flex;
+	align-items: center;
+	gap: var(--anvil-space-2);
+	margin-bottom: var(--anvil-space-2);
+}
+
+.anvil-chronicles .ac-scale-hint {
+	margin-inline-start: auto;
+	color: var(--anvil-faint);
+	font-size: var(--anvil-text-smaller);
+}
+
+.anvil-chronicles .ac-scale {
+	position: relative;
+	padding-bottom: var(--anvil-space-3);
+	border: 1px solid var(--ac-line);
+	border-radius: var(--anvil-radius-m);
+	overflow: hidden;
+	cursor: grab;
+	touch-action: pan-y;
+	user-select: none;
+}
+
+.anvil-chronicles .ac-scale.is-dragging {
+	cursor: grabbing;
+}
+
+.anvil-chronicles .ac-scale-axis {
+	position: relative;
+	height: 2em;
+	margin-bottom: var(--anvil-space-3);
+	border-bottom: 1px solid var(--ac-line);
+	background-color: var(--anvil-panel);
+}
+
+.anvil-chronicles .ac-tick {
+	position: absolute;
+	bottom: 0;
+	padding: 0 0 var(--anvil-space-1) var(--anvil-space-1);
+	border-inline-start: 1px solid var(--ac-line);
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-smaller);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.anvil-chronicles .ac-tick.is-major {
+	border-color: var(--anvil-muted);
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+}
+
+.anvil-chronicles .ac-scale-rows {
+	position: relative;
+}
+
+.anvil-chronicles .ac-scale-rule {
+	position: absolute;
+	top: calc(-1 * var(--anvil-space-3));
+	bottom: calc(-1 * var(--anvil-space-3));
+	border-inline-start: 1px dashed var(--ac-line);
+}
+
+.anvil-chronicles .ac-scale-now {
+	position: absolute;
+	top: calc(-1 * var(--anvil-space-3));
+	bottom: calc(-1 * var(--anvil-space-3));
+	border-inline-start: 2px solid var(--ac-today);
+}
+
+.anvil-chronicles .ac-scale-event {
+	position: absolute;
+	right: 0;
+	left: 0;
+	height: 26px;
+	pointer-events: none;
+}
+
+.anvil-chronicles .ac-scale-bar {
+	position: absolute;
+	top: 4px;
+	height: 18px;
+	border-radius: var(--anvil-radius-s);
+	background-color: hsla(var(--interactive-accent-hsl), 0.25);
+	box-shadow: inset 3px 0 0 var(--ac-event);
+}
+
+.anvil-chronicles .ac-scale-dot {
+	position: absolute;
+	top: 8px;
+	width: 10px;
+	height: 10px;
+	margin-inline-start: -5px;
+	border: 2px solid var(--ac-event);
+	border-radius: 50%;
+	background-color: var(--background-primary);
+}
+
+.anvil-chronicles .ac-scale-label {
+	position: absolute;
+	top: 4px;
+	line-height: 18px;
+	white-space: nowrap;
+	pointer-events: auto;
+}
+
+/* ----------------------------------------------------------------- sidebar -- */
+
+.ac-side .ac-side-summary {
+	margin-bottom: var(--anvil-space-4);
+}
+
+.ac-side .ac-side-when {
+	font-size: var(--anvil-text-medium);
+	font-weight: var(--font-semibold);
+}
+
+.ac-side .ac-side-facts {
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-smaller);
+}
+
+.ac-side .ac-side-problem {
+	color: var(--anvil-error);
+	font-size: var(--anvil-text-smaller);
+}
+
+.ac-side button.ac-side-date {
+	margin-top: var(--anvil-space-3);
+	font-size: var(--anvil-text-smaller);
+}
+
+.ac-side .ac-side-around {
+	margin-top: var(--anvil-space-5);
+}
+
+.ac-side .ac-side-heading {
+	margin-bottom: var(--anvil-space-2);
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-smaller);
+	font-weight: var(--font-semibold);
+}
+
+.ac-side .ac-side-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: var(--anvil-text-small);
+}
+
+.ac-side .ac-side-list li {
+	display: flex;
+	flex-direction: column;
+	padding-block: var(--anvil-space-1);
+}
+
+.ac-side .ac-side-list li.is-own {
+	padding-inline-start: var(--anvil-space-3);
+	border-inline-start: 2px solid var(--interactive-accent);
+}
+
+.ac-side .ac-side-own {
+	font-weight: var(--font-semibold);
+}
+
+.ac-side .ac-when {
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-smaller);
+}
+
+/* ---------------------------------------------------------------- settings -- */
+
+.setting-group.ac-settings-card .setting-items {
+	border: 1px solid var(--anvil-border);
+}
+
+.setting-group.ac-settings-card + .setting-group.ac-settings-card {
+	margin-top: var(--anvil-space-7);
+}
+
+.ac-setting-unavailable .setting-item-name {
+	color: var(--text-faint);
+}
+
+.ac-setting-problem .setting-item-description {
+	color: var(--text-error);
+}
+
+/* The calendar editor. */
+.ac-calendar-modal {
+	width: min(56em, 92vw);
+}
+
+.ac-calendar-modal .ac-calendar-summary {
+	margin-bottom: var(--anvil-space-6);
+	padding: var(--anvil-space-4) var(--anvil-space-5);
+	border-radius: var(--anvil-radius-m);
+	background-color: var(--anvil-panel);
+}
+
+.ac-calendar-modal .ac-modal-section + .ac-modal-section {
+	margin-top: var(--anvil-space-6);
+}
+
+.ac-calendar-modal .ac-row .setting-item-info {
+	flex: 0 0 2em;
+	color: var(--anvil-muted);
+}
+
+.ac-calendar-modal .ac-row .setting-item-control {
+	flex: 1;
+	justify-content: flex-start;
+	flex-wrap: wrap;
+}
+
+.ac-calendar-modal .ac-row input[type="text"],
+.ac-calendar-modal .ac-row input[type="number"] {
+	min-width: 0;
+}
+
+.ac-calendar-modal input.ac-short {
+	width: 6em;
+}
+
+.ac-calendar-modal input.ac-number {
+	width: 5.5em;
+}
+
+.ac-calendar-modal .ac-format-example {
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+}
+
+.ac-calendar-modal button.ac-swatch {
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 1px solid var(--anvil-border);
+	border-radius: 50%;
+	background-color: var(--ac-swatch);
+}
+
+/* -------------------------------------------------------------------- print -- */
+
+/* No soft shadows in PDF exports: they print as gray boxes. */
+.print .anvil-chronicles .ac-day.is-today {
+	box-shadow: none;
+	outline: 2px solid var(--ac-today);
+	outline-offset: -2px;
+}
+
+.print .anvil-chronicles .ac-head button.ac-nav,
+.print .anvil-chronicles .ac-head .ac-today,
+.print .anvil-chronicles .ac-scale-tools {
+	display: none;
+}
+
+.print .anvil-chronicles .ac-scale-bar {
+	box-shadow: none;
+	border-inline-start: 3px solid var(--ac-event);
+}

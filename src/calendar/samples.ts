@@ -46,6 +46,8 @@ export const GREGORIAN = {
 	hoursPerDay: 24,
 	minutesPerHour: 60,
 	format: "{month} {d}, {y} {era}",
+	// Today is the computer's date.
+	today: "system",
 };
 
 export const REACH = {
@@ -91,4 +93,5 @@ export const REACH = {
 	hoursPerDay: 24,
 	minutesPerHour: 60,
 	format: "{d} {month} {y} {era}",
+	today: "1 Thawmoot 1042 AF",
 };
