@@ -17,7 +17,7 @@ import { ChronicleEvent, EventFilter, byTime, eventsBetween, matchesFilter, occu
 import { BlockSettings, BlockSpec, BlockView, TimelineStyle } from "./spec";
 import { packRows, ticksFor } from "./scale";
 import { MonthPage, columnsOf, festivalDays, lengthInWords, monthWeeks, pageOf, pagesOf, stepPage, weekSpan } from "./layout";
-import { COMPACT_KEYS, Look, lookNumber, lookVariables } from "./look";
+import { COMPACT_KEYS, Look, LookPlace, lookNumber, lookVariables, placeOf } from "./look";
 
 export interface ViewHost {
 	app: App;
@@ -44,8 +44,11 @@ export interface Reconfigure {
 
 /** A block's own look, to change: the button that opens its style window. */
 export interface Restyle {
-	/** Opens the window; `preview` shows a look on the block while it's open, null to stop. */
-	open(look: Look, preview: (look: Look | null) => void): void;
+	/**
+	 * Opens the window; `preview` shows a look on the block while it's open, null to stop.
+	 * `place` is what the block shows now, so the window can offer what styles it.
+	 */
+	open(look: Look, preview: (look: Look | null) => void, place: LookPlace): void;
 }
 
 /** How a block is drawn, besides its spec: the Anvil sidebar's small calendar. */
@@ -285,10 +288,14 @@ export class ChronicleBlock extends MarkdownRenderChild {
 				b.addEventListener("click", run);
 			};
 			add("style", "paintbrush", "Change how this block looks", () =>
-				restyle.open(this.spec.look, (preview) => {
-					this.preview = preview;
-					this.render();
-				})
+				restyle.open(
+					this.spec.look,
+					(preview) => {
+						this.preview = preview;
+						this.render();
+					},
+					placeOf(this.view, this.style)
+				)
 			);
 			const reconfigure = this.options.reconfigure;
 			if (reconfigure) add("settings", "settings-2", "Block settings: what it shows, and where", () => reconfigure.open(this.settingsNow()));
@@ -728,25 +735,54 @@ export class ChronicleBlock extends MarkdownRenderChild {
 			if (tick.major) mark.addClass("is-major");
 			mark.style.setProperty("left", `${x(tick.day)}px`);
 		}
+		// Bigger text needs more room: a minor mark's label that would run into its
+		// neighbor's is left out, the mark itself kept. Year and other major labels stay.
+		const marks = Array.from(axis.querySelectorAll<HTMLElement>(".ac-tick"));
+		const keep = marks.map((m) => m.hasClass("is-major"));
+		const extent = (m: HTMLElement): [number, number] => [m.offsetLeft, m.offsetLeft + m.offsetWidth + 6];
+		const clear = (i: number): boolean => {
+			const [a, b] = extent(marks[i]);
+			return marks.every((m, j) => j === i || !keep[j] || extent(m)[1] <= a || extent(m)[0] >= b);
+		};
+		// Not laid out (a PDF drawn before it's measured): every label stays.
+		if (!axis.offsetWidth) keep.fill(true);
+		for (let i = 0; i < marks.length; i++) if (!keep[i] && clear(i)) keep[i] = true;
+		marks.forEach((m, i) => {
+			if (keep[i]) return;
+			m.setAttr("title", m.textContent ?? "");
+			m.empty();
+		});
+
+		// Names are measured in the block's own font and size, so bigger text gets room.
+		const probe = frame.createDiv({ cls: "ac-scale-label ac-scale-probe" });
+		const probeLink = probe.createEl("a", { cls: "internal-link ac-link", text: "Hg" });
+		const textHeight = probeLink.getBoundingClientRect().height || 18;
+		const font = activeWindow.getComputedStyle(probeLink).font;
+		probe.remove();
+		const measure = activeDocument.createElement("canvas").getContext("2d");
+		if (measure && font) measure.font = font;
+		const nameWidth = (title: string): number => Math.ceil(measure && font ? measure.measureText(title).width : title.length * 7);
+		const dotSize = lookNumber(this.host.look(), this.look(), "dot-size") ?? 10;
 
 		// Each event's reach in pixels, its name included, to find it a row.
-		const charWidth = 7;
 		const visible = events
 			.filter((e) => e.to >= w.start && e.from <= w.end)
 			.map((event) => {
 				const start = x(event.from);
-				const barRight = event.end ? Math.max(x(event.to), start + 4) : start + 10;
-				const labelWidth = event.title.length * charWidth + 8;
-				let labelLeft = Math.max(start, 0) + (event.end ? 4 : 14);
+				const barRight = event.end ? Math.max(x(event.to), start + 4) : start + dotSize / 2;
+				const labelWidth = nameWidth(event.title) + 8;
+				let labelLeft = Math.max(start, 0) + (event.end ? 4 : dotSize / 2 + 6);
 				// Too near the right edge for its name: the name goes before it, when there's room.
 				const flipped = labelLeft + labelWidth > width && start - labelWidth - 8 >= 0;
-				if (flipped) labelLeft = start - labelWidth - (event.end ? 4 : 8);
+				if (flipped) labelLeft = start - labelWidth - (event.end ? 4 : dotSize / 2 + 2);
 				const left = Math.min(start, labelLeft);
 				return { item: { event, start, labelLeft, flipped }, left, right: Math.max(barRight, flipped ? start : labelLeft + labelWidth) };
 			});
 		const { placed, rows } = packRows(visible);
 		const lanes = frame.createDiv({ cls: "ac-scale-rows" });
-		const rowHeight = lookNumber(this.host.look(), this.look(), "row-height") ?? ROW_HEIGHT;
+		// Unset, a row is tall enough for its name and its dot, whatever their size.
+		const rowHeight = lookNumber(this.host.look(), this.look(), "row-height") ?? Math.max(ROW_HEIGHT, Math.ceil(textHeight) + 8, dotSize + 8);
+		lanes.style.setProperty("--ac-row", `${rowHeight}px`);
 		lanes.style.setProperty("height", `${Math.max(1, rows) * rowHeight}px`);
 		for (const tick of axis.querySelectorAll<HTMLElement>(".ac-tick.is-major")) {
 			lanes.createDiv({ cls: "ac-scale-rule" }).style.setProperty("left", tick.style.getPropertyValue("left"));

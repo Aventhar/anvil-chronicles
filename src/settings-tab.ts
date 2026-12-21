@@ -260,6 +260,7 @@ export class ChroniclesSettingTab extends PluginSettingTab {
 			app: this.app,
 			look: this.plugin.data.look,
 			under: null,
+			places: true,
 			fonts: () => this.plugin.fontFamilies(),
 			palette: this.plugin.palette,
 			changed: (redraw) => {

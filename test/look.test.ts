@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanLook, lookNumber, lookVariables, readLookValue, writeLookLines, COMPACT_KEYS } from "../src/views/look";
+import { cleanLook, lookNumber, lookVariables, readLookValue, writeLookLines, COMPACT_KEYS, LOOK_FIELDS, LOOK_KEYS, fieldOf, placeOf, placesText } from "../src/views/look";
 import { readBlockSpec } from "../src/views/spec";
 import { readCalendar } from "../src/calendar/model";
 import { GREGORIAN, REACH } from "../src/calendar/samples";
@@ -41,7 +41,7 @@ describe("a block's look", () => {
 
 	it("writes its lines into a block, keeping the rest", () => {
 		const source = "view: month\nevent-color: red\ndate: July 1969\n";
-		expect(writeLookLines(source, { "cell-height": "90", "event-color": "#00f" })).toBe("view: month\ndate: July 1969\ncell-height: 90\nevent-color: #00f");
+		expect(writeLookLines(source, { "cell-height": "90", "event-color": "#00f" })).toBe("view: month\ndate: July 1969\nevent-color: #00f\ncell-height: 90");
 		expect(writeLookLines(source, {})).toBe("view: month\ndate: July 1969");
 	});
 });
@@ -92,5 +92,33 @@ describe("a week", () => {
 		const span = weekSpan(plain, 10);
 		expect(span.end - span.start).toBe(7);
 		expect(span.start <= 10 && 10 < span.end).toBe(true);
+	});
+});
+
+describe("what each style field changes", () => {
+	it("lists every key once, each with a view", () => {
+		expect(LOOK_FIELDS.map((f) => f.key)).toEqual([...LOOK_KEYS]);
+		for (const field of LOOK_FIELDS) expect(field.places.length).toBeGreaterThan(0);
+	});
+
+	it("keeps a calendar's grid apart from a timeline's line", () => {
+		expect(fieldOf("grid-color").places).not.toContain("list");
+		expect(fieldOf("line-color").places).toEqual(["list", "scale"]);
+		expect(lookVariables({}, { "grid-color": "red", "line-color": "blue" })).toMatchObject({ "--ac-grid": "red", "--ac-line": "blue" });
+	});
+
+	it("names the views a field changes", () => {
+		expect(placesText(fieldOf("font"))).toBe("");
+		expect(placesText(fieldOf("grid-color"))).toBe("Day, week, month and year views.");
+		expect(placesText(fieldOf("line-color"))).toBe("Both timeline styles.");
+		expect(placesText(fieldOf("cell-height"))).toBe("Week and month views.");
+		expect(placesText(fieldOf("row-height"))).toBe("Timeline to scale view.");
+		expect(placesText(fieldOf("holiday-color"))).toBe("Day, week and month views.");
+	});
+
+	it("tells a timeline's two styles apart", () => {
+		expect(placeOf("timeline", "scale")).toBe("scale");
+		expect(placeOf("timeline", "list")).toBe("list");
+		expect(placeOf("month", "list")).toBe("month");
 	});
 });

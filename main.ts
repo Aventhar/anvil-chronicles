@@ -72,9 +72,10 @@ export default class AnvilChroniclesPlugin extends Plugin {
 			ctx.addChild(
 				new ChronicleBlock(el, this, readBlockSpec(source), ctx.sourcePath, {
 					restyle: {
-						open: (look, preview) =>
+						open: (look, preview, place) =>
 							new LookModal(this.app, {
 								look,
+								place,
 								vault: this.data.look,
 								fonts: () => this.fontFamilies(),
 								palette: this.palette,

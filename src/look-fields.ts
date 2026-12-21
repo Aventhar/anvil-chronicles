@@ -11,7 +11,7 @@ import { FontPickerModal, fontLabel } from "./kit/ui/font-picker";
 import { ColorPickerModal, resolveColor } from "./kit/ui/color-picker";
 import { colorReferencesIn } from "./kit/palette";
 import type { PaletteStore } from "./kit/palette-store";
-import { LOOK_FIELDS, Look, LookField, readLookValue } from "./views/look";
+import { LOOK_FIELDS, Look, LookField, placesText, readLookValue } from "./views/look";
 
 export interface LookRow {
 	field: LookField;
@@ -29,6 +29,8 @@ export interface LookFieldsOptions {
 	/** The Import fonts tool's families, offered first in the font picker. */
 	fonts: () => string[];
 	palette: PaletteStore | null;
+	/** Whether to say which views each field changes. */
+	places: boolean;
 	/** Called after each change; `redraw` when the rows should be drawn again to show it. */
 	changed: (redraw: boolean) => void;
 }
@@ -62,6 +64,12 @@ export function lookRows(options: LookFieldsOptions): LookRow[] {
 	};
 
 	return LOOK_FIELDS.map((field): LookRow => {
+		const row = lookRow(field);
+		const where = options.places ? placesText(field) : "";
+		return where ? { ...row, desc: `${where} ${row.desc}` } : row;
+	});
+
+	function lookRow(field: LookField): LookRow {
 		const value = look[field.key];
 		if (field.kind === "color") {
 			const name = (v: string): string => colorName(v, options.palette);
@@ -143,5 +151,5 @@ export function lookRows(options: LookFieldsOptions): LookRow[] {
 				});
 			},
 		};
-	});
+	}
 }

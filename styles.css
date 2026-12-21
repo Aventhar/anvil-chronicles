@@ -433,6 +433,7 @@ button.anvil-color-swatch:focus-visible {
  */
 .anvil-chronicles {
 	--ac-line: var(--anvil-border);
+	--ac-grid: var(--anvil-border);
 	--ac-today: var(--interactive-accent);
 	--ac-event: var(--text-accent);
 	position: relative;
@@ -516,7 +517,7 @@ button.anvil-color-swatch:focus-visible {
 
 .anvil-chronicles .ac-empty {
 	padding: var(--anvil-space-5);
-	border: 1px dashed var(--ac-line);
+	border: 1px dashed var(--ac-grid);
 	border-radius: var(--anvil-radius-m);
 	color: var(--anvil-muted);
 }
@@ -590,14 +591,14 @@ button.anvil-color-swatch:focus-visible {
 .anvil-chronicles .ac-grid {
 	display: grid;
 	grid-template-columns: repeat(var(--ac-columns, 7), minmax(0, 1fr));
-	border-top: 1px solid var(--ac-line);
-	border-left: 1px solid var(--ac-line);
+	border-top: 1px solid var(--ac-grid);
+	border-left: 1px solid var(--ac-grid);
 }
 
 .anvil-chronicles .ac-weekday {
 	padding: var(--anvil-space-2);
-	border-right: 1px solid var(--ac-line);
-	border-bottom: 1px solid var(--ac-line);
+	border-right: 1px solid var(--ac-grid);
+	border-bottom: 1px solid var(--ac-grid);
 	background-color: var(--anvil-panel);
 	color: var(--anvil-muted);
 	font-size: var(--anvil-text-smaller);
@@ -608,8 +609,8 @@ button.anvil-color-swatch:focus-visible {
 	min-height: var(--ac-cell-height, 5.5em);
 	background-color: var(--ac-cell, transparent);
 	padding: var(--anvil-space-2);
-	border-right: 1px solid var(--ac-line);
-	border-bottom: 1px solid var(--ac-line);
+	border-right: 1px solid var(--ac-grid);
+	border-bottom: 1px solid var(--ac-grid);
 	overflow: hidden;
 }
 
@@ -685,7 +686,7 @@ button.anvil-color-swatch:focus-visible {
 .anvil-chronicles .ac-festival {
 	display: flex;
 	margin-block: var(--anvil-space-3);
-	border: 1px solid var(--ac-line);
+	border: 1px solid var(--ac-grid);
 	border-radius: var(--anvil-radius-s);
 	background-color: var(--anvil-panel);
 }
@@ -782,7 +783,7 @@ button.anvil-color-swatch:focus-visible {
 
 .anvil-chronicles .ac-mini-festival {
 	padding-inline: var(--anvil-space-2);
-	border: 1px solid var(--ac-line);
+	border: 1px solid var(--ac-grid);
 	color: var(--anvil-muted);
 }
 
@@ -929,7 +930,7 @@ button.anvil-color-swatch:focus-visible {
 	align-items: baseline;
 	gap: 0 var(--anvil-space-3);
 	padding-block: var(--anvil-space-2);
-	border-bottom: 1px solid var(--ac-line);
+	border-bottom: 1px solid var(--ac-grid);
 }
 
 .anvil-chronicles .ac-day-list li.is-broad .ac-link {
@@ -944,7 +945,7 @@ button.anvil-color-swatch:focus-visible {
 .anvil-chronicles .ac-switcher {
 	display: flex;
 	margin-bottom: var(--anvil-space-3);
-	border: 1px solid var(--ac-line);
+	border: 1px solid var(--ac-grid);
 	border-radius: var(--anvil-radius-s);
 	overflow: hidden;
 }
@@ -961,7 +962,7 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .anvil-chronicles .ac-switcher button + button {
-	border-inline-start: 1px solid var(--ac-line);
+	border-inline-start: 1px solid var(--ac-grid);
 }
 
 .anvil-chronicles .ac-switcher button.is-active {
@@ -1052,7 +1053,7 @@ button.anvil-color-swatch:focus-visible {
 	height: 2em;
 	margin-bottom: var(--anvil-space-3);
 	border-bottom: var(--ac-line-width, 1px) solid var(--ac-line);
-	background-color: var(--anvil-panel);
+	background-color: var(--ac-axis, var(--anvil-panel));
 }
 
 .anvil-chronicles .ac-tick {
@@ -1087,21 +1088,21 @@ button.anvil-color-swatch:focus-visible {
 	position: absolute;
 	top: calc(-1 * var(--anvil-space-3));
 	bottom: calc(-1 * var(--anvil-space-3));
-	border-inline-start: 2px solid var(--ac-today);
+	border-inline-start: 2px solid var(--ac-now, var(--ac-today));
 }
 
 .anvil-chronicles .ac-scale-event {
 	position: absolute;
 	right: 0;
 	left: 0;
-	height: 26px;
+	height: var(--ac-row, 26px);
 	pointer-events: none;
 }
 
 .anvil-chronicles .ac-scale-bar {
 	position: absolute;
 	top: 4px;
-	height: 18px;
+	height: calc(var(--ac-row, 26px) - 8px);
 	border-radius: var(--anvil-radius-s);
 	background-color: var(--ac-span, hsla(var(--interactive-accent-hsl), 0.25));
 	box-shadow: inset 3px 0 0 var(--ac-dot-color, var(--ac-event));
@@ -1109,7 +1110,7 @@ button.anvil-color-swatch:focus-visible {
 
 .anvil-chronicles .ac-scale-dot {
 	position: absolute;
-	top: calc(13px - var(--ac-dot-size, 10px) / 2);
+	top: calc(var(--ac-row, 26px) / 2 - var(--ac-dot-size, 10px) / 2);
 	box-sizing: border-box;
 	width: var(--ac-dot-size, 10px);
 	height: var(--ac-dot-size, 10px);
@@ -1119,10 +1120,16 @@ button.anvil-color-swatch:focus-visible {
 	background-color: var(--background-primary);
 }
 
+/* Measures a name's size in the block's font; never seen. */
+.anvil-chronicles .ac-scale-label.ac-scale-probe {
+	visibility: hidden;
+	line-height: normal;
+}
+
 .anvil-chronicles .ac-scale-label {
 	position: absolute;
-	top: 4px;
-	line-height: 18px;
+	top: 0;
+	line-height: var(--ac-row, 26px);
 	white-space: nowrap;
 	pointer-events: auto;
 }
@@ -1312,7 +1319,7 @@ button.ac-swatch {
 
 .print .anvil-chronicles .ac-scale-bar {
 	box-shadow: none;
-	border-inline-start: 3px solid var(--ac-event);
+	border-inline-start: 3px solid var(--ac-dot-color, var(--ac-event));
 }
 
 /* ----------------------------------------------------------------- convert -- */

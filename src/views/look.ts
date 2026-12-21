@@ -13,19 +13,22 @@ export const LOOK_KEYS = [
 	"text-color",
 	"muted-color",
 	"heading-color",
+	"event-color",
+	"holiday-color",
+	"grid-color",
 	"header-background",
 	"cell-background",
 	"cell-height",
 	"today-color",
 	"highlight-color",
-	"event-color",
-	"span-color",
-	"holiday-color",
 	"line-color",
-	"dot-color",
 	"line-width",
+	"dot-color",
 	"dot-size",
+	"span-color",
 	"row-height",
+	"axis-background",
+	"now-color",
 	"background",
 	"border-color",
 	"padding",
@@ -36,6 +39,20 @@ export type LookKey = (typeof LOOK_KEYS)[number];
 
 /** A look: the keys it sets, each as written. What it leaves out follows what's under it. */
 export type Look = Partial<Record<LookKey, string>>;
+
+/** What a block shows, as its style sees it: a view, with a timeline's two styles apart. */
+export type LookPlace = "day" | "week" | "month" | "year" | "list" | "scale";
+
+export const LOOK_PLACES: LookPlace[] = ["day", "week", "month", "year", "list", "scale"];
+
+export const PLACE_NAMES: Record<LookPlace, string> = {
+	day: "Day",
+	week: "Week",
+	month: "Month",
+	year: "Year",
+	list: "Timeline",
+	scale: "Timeline to scale",
+};
 
 export interface LookField {
 	key: LookKey;
@@ -51,9 +68,15 @@ export interface LookField {
 	max?: number;
 	/** What it follows when nothing sets it, in words. */
 	theme: string;
+	/** The views it changes. */
+	places: LookPlace[];
 }
 
-const color = (key: LookKey, group: string, name: string, desc: string, theme: string, variable = `--ac-${key.replace(/-color$/, "")}`): LookField => ({
+const ALL = LOOK_PLACES;
+const CALENDARS: LookPlace[] = ["day", "week", "month", "year"];
+const TIMELINES: LookPlace[] = ["list", "scale"];
+
+const color = (key: LookKey, group: string, name: string, desc: string, theme: string, variable: string, places: LookPlace[]): LookField => ({
 	key,
 	group,
 	name,
@@ -61,9 +84,10 @@ const color = (key: LookKey, group: string, name: string, desc: string, theme: s
 	kind: "color",
 	variable,
 	theme,
+	places,
 });
 
-const size = (key: LookKey, group: string, name: string, desc: string, min: number, max: number, theme: string): LookField => ({
+const size = (key: LookKey, group: string, name: string, desc: string, min: number, max: number, theme: string, places: LookPlace[]): LookField => ({
 	key,
 	group,
 	name,
@@ -73,36 +97,52 @@ const size = (key: LookKey, group: string, name: string, desc: string, min: numb
 	min,
 	max,
 	theme,
+	places,
 });
 
 export const LOOK_FIELDS: LookField[] = [
-	{ key: "font", group: "Text", name: "Font", desc: "The font of everything in the block.", kind: "font", variable: "--ac-font", theme: "the note's font" },
-	size("text-size", "Text", "Text size", "In pixels.", 8, 40, "the theme's small text"),
-	color("text-color", "Text", "Text color", "Event names in lists, and other plain text.", "the theme's text color", "--ac-text"),
-	color("muted-color", "Text", "Quiet text color", "Dates, weekday names, day numbers and moons.", "the theme's muted text", "--anvil-muted"),
-	color("heading-color", "Text", "Heading color", "The block's title, and the month or year at the top.", "the theme's text color"),
+	{ key: "font", group: "Text", name: "Font", desc: "All the text in the block.", kind: "font", variable: "--ac-font", theme: "the note's font", places: ALL },
+	size("text-size", "Text", "Text size", "In pixels. Titles and small text grow and shrink with it.", 8, 40, "the theme's small text", ALL),
+	color("text-color", "Text", "Text color", "Text that isn't a link, a date or a title.", "the theme's text color", "--ac-text", ALL),
+	color("muted-color", "Text", "Dates and labels", "The quieter text: dates beside events, weekday names, day numbers, moons, and a timeline's years.", "the theme's muted text", "--anvil-muted", ALL),
+	color("heading-color", "Text", "Title color", "The block's title, and the month or year at its top.", "the theme's text color", "--ac-heading", ALL),
+	color("event-color", "Text", "Event links", "The names of events, which open their notes. On timelines, dots take this color too, unless Dot color is set.", "the theme's link color", "--ac-event", ALL),
+	color("holiday-color", "Text", "Holiday names", "A calendar's holidays, when a holiday has no color of its own.", "the theme's link color", "--ac-holidays", ["day", "week", "month"]),
 
-	color("header-background", "Days", "Header background", "Behind weekday names, festival days, days outside the month and a scaled timeline's axis.", "the theme's panel color", "--anvil-panel"),
-	color("cell-background", "Days", "Day background", "Behind each day of a month or week.", "none", "--ac-cell"),
-	size("cell-height", "Days", "Day height", "The least height of a day in a month or week, in pixels.", 20, 400, "a height to suit the view"),
-	color("today-color", "Days", "Today", "The ring around today, and a scaled timeline's line for now.", "the theme's accent color"),
-	color("highlight-color", "Days", "Highlight", "Days with events in a year, and a note's own days in the sidebar.", "the theme's accent color, faint"),
+	color("grid-color", "Calendars", "Grid lines", "The lines between days, and between a day's events.", "the theme's border color", "--ac-grid", CALENDARS),
+	color("header-background", "Calendars", "Header background", "Behind the weekday names, festival days, and days from the month before or after.", "the theme's panel color", "--anvil-panel", ["week", "month"]),
+	color("cell-background", "Calendars", "Day background", "Behind each day of a month or a week.", "none", "--ac-cell", ["week", "month"]),
+	size("cell-height", "Calendars", "Day height", "In pixels: the least height of a day in a month or a week. Days with more events grow.", 20, 400, "a height to suit the view", ["week", "month"]),
+	color("today-color", "Calendars", "Today", "The ring around today, and its day number.", "the theme's accent color", "--ac-today", ["week", "month", "year"]),
+	color("highlight-color", "Calendars", "Days with events", "The fill of a year's days that have events, and of a note's own days in the sidebar.", "the theme's accent color, faint", "--ac-highlight", ["year"]),
 
-	color("event-color", "Events", "Event color", "Links to events, and their dots and bars unless Dot color says otherwise.", "the theme's link color"),
-	color("span-color", "Events", "Lasting events", "The bars of events that lasted, on a scaled timeline.", "the theme's accent color, faint"),
-	color("holiday-color", "Events", "Holidays", "A calendar's holidays without a color of their own.", "the theme's link color", "--ac-holidays"),
+	color("line-color", "Timelines", "Line color", "The line down a timeline; on a timeline to scale, the line under the dates, the year marks and the frame.", "the theme's border color", "--ac-line", TIMELINES),
+	size("line-width", "Timelines", "Line thickness", "In pixels: the line down a timeline or under a timeline to scale's dates, its year marks, and the rings of the dots.", 0, 12, "2 pixels", TIMELINES),
+	color("dot-color", "Timelines", "Dot color", "Each event's dot, and the bar of an event that lasted (its edge, on a timeline to scale).", "the event links' color", "--ac-dot-color", TIMELINES),
+	size("dot-size", "Timelines", "Dot size", "In pixels: each event's dot. A timeline makes room beside its line for big dots.", 4, 40, "10 pixels", TIMELINES),
+	color("span-color", "Timelines", "Bar fill", "Inside the bar of an event that lasted, on a timeline to scale.", "the theme's accent color, faint", "--ac-span", ["scale"]),
+	size("row-height", "Timelines", "Row spacing", "In pixels: the height of each row of events on a timeline to scale.", 16, 120, "26 pixels", ["scale"]),
+	color("axis-background", "Timelines", "Date strip background", "Behind the dates along the top of a timeline to scale.", "the header background", "--ac-axis", ["scale"]),
+	color("now-color", "Timelines", "Today line", "The line for today on a timeline to scale.", "the Today color", "--ac-now", ["scale"]),
 
-	color("line-color", "Lines", "Line color", "A timeline's line, a scaled timeline's axis and marks, and the lines between days.", "the theme's border color"),
-	color("dot-color", "Lines", "Dot color", "The dots and bars of events on timelines.", "the event color", "--ac-dot-color"),
-	size("line-width", "Lines", "Timeline line width", "In pixels: a timeline's line or axis, and the rings of its dots.", 0, 12, "2 pixels"),
-	size("dot-size", "Lines", "Dot size", "In pixels: the dots of events on timelines.", 4, 40, "10 pixels"),
-	size("row-height", "Lines", "Row height", "In pixels: each row of a scaled timeline.", 16, 120, "26 pixels"),
-
-	color("background", "Frame", "Background", "Behind the whole block.", "none", "--ac-background"),
-	color("border-color", "Frame", "Border", "A line around the whole block.", "none", "--ac-border"),
-	size("padding", "Frame", "Padding", "Space inside the block's edge, in pixels.", 0, 120, "none"),
-	size("radius", "Frame", "Corners", "How round the block's and bars' corners are, in pixels.", 0, 60, "the theme's"),
+	color("background", "Frame", "Background", "Behind the whole block.", "none", "--ac-background", ALL),
+	color("border-color", "Frame", "Border", "A line around the whole block.", "none", "--ac-border", ALL),
+	size("padding", "Frame", "Padding", "In pixels: room between the block's edge and what's in it.", 0, 120, "none", ALL),
+	size("radius", "Frame", "Corners", "In pixels: how round corners are, the block's, its days' and its bars'.", 0, 60, "the theme's", ALL),
 ];
+
+/** Where a field shows, in words: empty when it's every view. */
+export function placesText(field: LookField): string {
+	if (field.places.length === LOOK_PLACES.length) return "";
+	if (field.places.length === 4 && CALENDARS.every((p) => field.places.includes(p))) return "Day, week, month and year views.";
+	if (field.places.length === 2 && TIMELINES.every((p) => field.places.includes(p))) return "Both timeline styles.";
+	const names = field.places.map((p, i) => (i ? PLACE_NAMES[p].toLowerCase() : PLACE_NAMES[p]));
+	const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
+	return `${list} ${field.places.length > 1 ? "views" : "view"}.`;
+}
+
+/** The look's place for a view and a timeline's style. */
+export const placeOf = (view: string, style: string): LookPlace => (view === "timeline" ? (style === "scale" ? "scale" : "list") : (view as LookPlace));
 
 export const LOOK_GROUPS = [...new Set(LOOK_FIELDS.map((f) => f.group))];
 

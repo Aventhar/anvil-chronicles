@@ -378,41 +378,63 @@ A block can also set how it looks: see [Styling blocks](#styling-blocks).
 Every calendar and timeline block can have colors, a font and sizes of its own.
 
 - **One block:** select the paintbrush in its toolbar. The **Block
-  style** window shows the block's style, and the block changes as you go. **Save**
-  writes it into the block as lines such as `event-color: #c8873a`. **Cancel** puts
-  the block back. **Clear all** returns every setting to the vault's.
+  style** window lists the settings that change the view the block shows now; turn on
+  **Every view's settings** to set the others too. The block changes as you go.
+  **Save** writes the style into the block as lines such as `event-color: #c8873a`.
+  **Cancel** puts the block back. **Clear all** returns every setting to the vault's.
 - **Every block:** set the vault's style in **Settings → Anvil-Chronicles**, under the
-  **Style** cards. A block's own lines win over it.
+  **Style** cards. Each setting says which views it changes. A block's own lines win
+  over it.
 
 Anything left unset follows the vault's style, and then your theme. Colors can be any
 CSS color, one of your saved colors, or a theme color that follows light and dark mode.
 Sizes are in pixels. The small calendar in the Anvil sidebar takes the vault's colors,
 but not its sizes or font.
 
-| Line                | What it styles                                                       |
-|---------------------|----------------------------------------------------------------------|
-| `font`              | The font of everything in the block.                                 |
-| `text-size`         | The text size; titles and small text follow it.                      |
-| `text-color`        | Event names and other plain text.                                    |
-| `muted-color`       | Dates, weekday names, day numbers and moons.                         |
-| `heading-color`     | The block's title, and the month or year at the top.                 |
-| `header-background` | Weekday names, festival days, days outside the month, a scaled timeline's axis. |
-| `cell-background`   | Each day of a month or week.                                         |
-| `cell-height`       | The least height of a day in a month or week.                        |
-| `today-color`       | The ring around today, and a scaled timeline's line for now.         |
-| `highlight-color`   | Days with events in a year, and a note's own days in the sidebar.    |
-| `event-color`       | Links to events, and their dots and bars unless `dot-color` is set.  |
-| `span-color`        | The bars of events that lasted, on a scaled timeline.                |
-| `holiday-color`     | Holidays without a color of their own.                               |
-| `line-color`        | A timeline's line, the lines between days, and the axis.             |
-| `line-width`        | A timeline's line and axis, its year marks, and the rings of dots.   |
-| `dot-color`         | The dots and bars of events on timelines.                            |
-| `dot-size`          | The dots of events on timelines; the list makes room for big dots.   |
-| `row-height`        | Each row of a scaled timeline.                                       |
-| `background`        | Behind the whole block.                                              |
-| `border-color`      | A line around the whole block.                                       |
-| `padding`           | Space inside the block's edge.                                       |
-| `radius`            | How round the block's and bars' corners are.                         |
+**Text**, in every view:
+
+| Line            | Setting          | What it styles                                                     |
+|-----------------|------------------|--------------------------------------------------------------------|
+| `font`          | Font             | All the text in the block.                                         |
+| `text-size`     | Text size        | The text; titles and small text grow and shrink with it. Timelines to scale make their rows taller to fit. |
+| `text-color`    | Text color       | Text that isn't a link, a date or a title.                         |
+| `muted-color`   | Dates and labels | Dates beside events, weekday names, day numbers, moons, a timeline's years. |
+| `heading-color` | Title color      | The block's title, and the month or year at its top.               |
+| `event-color`   | Event links      | The names of events. Timeline dots take it too, unless `dot-color` is set. |
+| `holiday-color` | Holiday names    | Holidays without a color of their own (day, week and month).       |
+
+**Calendars**, the day, week, month and year views:
+
+| Line                | Setting           | What it styles                                                 |
+|---------------------|-------------------|----------------------------------------------------------------|
+| `grid-color`        | Grid lines        | The lines between days, and between a day's events.            |
+| `header-background` | Header background | Weekday names, festival days, and days from the month before or after. |
+| `cell-background`   | Day background    | Each day of a month or a week.                                 |
+| `cell-height`       | Day height        | The least height of a day in a month or a week.                |
+| `today-color`       | Today             | The ring around today, and its day number.                     |
+| `highlight-color`   | Days with events  | A year's days that have events, and a note's own days in the sidebar. |
+
+**Timelines**, both styles unless it says otherwise:
+
+| Line              | Setting               | What it styles                                             |
+|-------------------|-----------------------|------------------------------------------------------------|
+| `line-color`      | Line color            | The line down a timeline; on a timeline to scale, the line under the dates, the year marks and the frame. |
+| `line-width`      | Line thickness        | That line, the year marks, and the rings of the dots.       |
+| `dot-color`       | Dot color             | Each event's dot, and the bar of an event that lasted.      |
+| `dot-size`        | Dot size              | Each event's dot; the timeline makes room for big dots.     |
+| `span-color`      | Bar fill              | Inside the bar of an event that lasted (to scale only).     |
+| `row-height`      | Row spacing           | Each row of events (to scale only). Unset, rows fit the text and dots. |
+| `axis-background` | Date strip background | Behind the dates along the top (to scale only). Unset, it follows `header-background`. |
+| `now-color`       | Today line            | The line for today (to scale only). Unset, it follows `today-color`. |
+
+**Frame**, in every view:
+
+| Line           | Setting    | What it styles                                    |
+|----------------|------------|---------------------------------------------------|
+| `background`   | Background | Behind the whole block.                           |
+| `border-color` | Border     | A line around the whole block.                    |
+| `padding`      | Padding    | Room between the block's edge and what's in it.   |
+| `radius`       | Corners    | How round corners are: the block's, its days' and its bars'. |
 
 ```anvil-chronicles
 view: week
