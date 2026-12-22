@@ -444,6 +444,39 @@ button.anvil-color-swatch:focus-visible {
 	font-size: var(--anvil-text-small);
 }
 
+/* A picture and a grid behind the block: layers under everything in it, which the
+ * block's own background color shows through as the picture fades. */
+.anvil-chronicles.has-picture,
+.anvil-chronicles.has-pattern {
+	isolation: isolate;
+}
+
+.anvil-chronicles.has-picture::before,
+.anvil-chronicles.has-pattern::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: inherit;
+	pointer-events: none;
+}
+
+.anvil-chronicles.has-picture::before {
+	background-image: var(--ac-picture);
+	background-position: center;
+	background-repeat: var(--ac-picture-repeat, no-repeat);
+	background-size: var(--ac-picture-size, cover);
+	opacity: var(--ac-picture-opacity, 1);
+}
+
+.anvil-chronicles.has-pattern::after {
+	background-color: var(--ac-pattern-color, var(--text-faint));
+	mask-image: var(--ac-pattern);
+	mask-repeat: repeat;
+	mask-size: var(--ac-pattern-size);
+	opacity: var(--ac-pattern-opacity, 0.3);
+}
+
 /* A background, border or padding of its own: room inside its edge. */
 .anvil-chronicles.has-frame {
 	padding: var(--ac-padding, var(--anvil-space-5));

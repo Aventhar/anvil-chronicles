@@ -11,6 +11,7 @@ import { FontPickerModal, fontLabel } from "./kit/ui/font-picker";
 import { ColorPickerModal, resolveColor } from "./kit/ui/color-picker";
 import { colorReferencesIn } from "./kit/palette";
 import type { PaletteStore } from "./kit/palette-store";
+import { PictureFileModal } from "./picture-modal";
 import { LOOK_FIELDS, Look, LookField, placesText, readLookValue } from "./views/look";
 
 export interface LookRow {
@@ -99,6 +100,57 @@ export function lookRows(options: LookFieldsOptions): LookRow[] {
 				},
 			};
 		}
+		if (field.kind === "choice") {
+			const label = (v: string): string => field.choices?.find(([c]) => c === v)?.[1].split(",")[0] ?? v;
+			return {
+				field,
+				name: field.name,
+				desc: `${field.desc} ${value ? "" : `Following ${follows(field, label)}.`}`.trim(),
+				render: (setting) => {
+					setting.addDropdown((d) => {
+						const below = under?.[field.key];
+						d.addOption("", below ? `The vault's: ${label(below)}` : `Default: ${field.theme}`);
+						for (const [v, text] of field.choices ?? []) d.addOption(v, text);
+						d.setValue(value ?? "").onChange((v) => {
+							if (v) look[field.key] = v;
+							else delete look[field.key];
+							changed(true);
+						});
+					});
+				},
+			};
+		}
+		if (field.kind === "picture") {
+			return {
+				field,
+				name: field.name,
+				desc: `${field.desc} ${value ? `Now ${value}.` : `Following ${follows(field, (v) => v)}.`}`,
+				render: (setting) => {
+					setting.addText((t) => {
+						t.setPlaceholder(under?.[field.key] ?? "Pictures/parchment.jpg").setValue(value ?? "");
+						t.inputEl.addEventListener("blur", () => {
+							const text = t.getValue().trim();
+							if (text === (value ?? "")) return;
+							if (text) look[field.key] = text;
+							else delete look[field.key];
+							changed(true);
+						});
+					});
+					setting.addExtraButton((b) =>
+						b
+							.setIcon("image")
+							.setTooltip("Choose a picture")
+							.onClick(() =>
+								new PictureFileModal(options.app, "A picture for the background", (file) => {
+									look[field.key] = file.path;
+									changed(true);
+								}).open()
+							)
+					);
+					reset(setting, field);
+				},
+			};
+		}
 		if (field.kind === "font") {
 			return {
 				field,
@@ -120,7 +172,7 @@ export function lookRows(options: LookFieldsOptions): LookRow[] {
 		return {
 			field,
 			name: field.name,
-			desc: `${field.desc} From ${field.min} to ${field.max}. Empty follows ${follows(field, (v) => `${v} pixels`)}.`,
+			desc: `${field.desc} From ${field.min} to ${field.max}. Empty follows ${follows(field, (v) => (field.kind === "percent" ? v : `${v} pixels`))}.`,
 			render: (setting) => {
 				setting.addText((t) => {
 					t.inputEl.type = "number";

@@ -5,7 +5,9 @@
  * follows the vault's and then the theme. Plain code, no Obsidian.
  */
 
-export type LookKind = "color" | "size" | "font";
+import { PatternSpec, patternTile } from "./pattern";
+
+export type LookKind = "color" | "size" | "font" | "choice" | "percent" | "picture";
 
 export const LOOK_KEYS = [
 	"font",
@@ -30,6 +32,16 @@ export const LOOK_KEYS = [
 	"axis-background",
 	"now-color",
 	"background",
+	"picture",
+	"picture-fit",
+	"picture-fade",
+	"pattern",
+	"pattern-style",
+	"pattern-hex",
+	"pattern-size",
+	"pattern-color",
+	"pattern-width",
+	"pattern-opacity",
 	"border-color",
 	"padding",
 	"radius",
@@ -70,6 +82,8 @@ export interface LookField {
 	theme: string;
 	/** The views it changes. */
 	places: LookPlace[];
+	/** For a choice: each value as written, and as the menu shows it. */
+	choices?: Array<[string, string]>;
 }
 
 const ALL = LOOK_PLACES;
@@ -100,6 +114,18 @@ const size = (key: LookKey, group: string, name: string, desc: string, min: numb
 	places,
 });
 
+const choice = (key: LookKey, group: string, name: string, desc: string, choices: Array<[string, string]>, theme: string): LookField => ({
+	key,
+	group,
+	name,
+	desc,
+	kind: "choice",
+	variable: `--ac-${key}`,
+	theme,
+	places: ALL,
+	choices,
+});
+
 export const LOOK_FIELDS: LookField[] = [
 	{ key: "font", group: "Text", name: "Font", desc: "All the text in the block.", kind: "font", variable: "--ac-font", theme: "the note's font", places: ALL },
 	size("text-size", "Text", "Text size", "In pixels. Titles and small text grow and shrink with it.", 8, 40, "the theme's small text", ALL),
@@ -125,7 +151,17 @@ export const LOOK_FIELDS: LookField[] = [
 	color("axis-background", "Timelines", "Date strip background", "Behind the dates along the top of a timeline to scale.", "the header background", "--ac-axis", ["scale"]),
 	color("now-color", "Timelines", "Today line", "The line for today on a timeline to scale.", "the Today color", "--ac-now", ["scale"]),
 
-	color("background", "Frame", "Background", "Behind the whole block.", "none", "--ac-background", ALL),
+	color("background", "Background", "Background color", "Behind the whole block.", "none", "--ac-background", ALL),
+	{ key: "picture", group: "Background", name: "Picture", desc: "A picture from the vault behind the block, such as a map or parchment.", kind: "picture", variable: "--ac-picture", theme: "none", places: ALL },
+	choice("picture-fit", "Background", "Picture fit", "How the picture fills the block.", [["fill", "Fill, cropping the edges"], ["fit", "Fit, whole"], ["tile", "Tile, repeated"]], "fill"),
+	{ key: "picture-fade", group: "Background", name: "Picture fade", desc: "How far the picture fades into the background color, so text over it reads: 0 shows it as it is.", kind: "percent", variable: "--ac-picture-opacity", min: 0, max: 95, theme: "0", places: ALL },
+	choice("pattern", "Background", "Background grid", "A grid behind the block, as on an Anvil-Landmarks scene.", [["none", "None"], ["squares", "Squares"], ["hexes", "Hexes"], ["triangles", "Triangles"]], "none"),
+	choice("pattern-style", "Background", "Grid drawn as", "Its lines, or dots where the lines meet.", [["lines", "Lines"], ["dots", "Dots"]], "lines"),
+	choice("pattern-hex", "Background", "Hexes", "Which way up a grid of hexes sits.", [["flat", "Flat side up"], ["pointy", "Point up"]], "flat side up"),
+	size("pattern-size", "Background", "Grid cell size", "In pixels: across a square, a hex from corner to corner, or a triangle's side.", 8, 400, "40 pixels", ALL),
+	color("pattern-color", "Background", "Grid color", "The background grid's lines or dots.", "the theme's faint text color", "--ac-pattern-color", ALL),
+	size("pattern-width", "Background", "Grid thickness", "In pixels: its lines, or the width of its dots.", 1, 12, "1 pixel", ALL),
+	{ key: "pattern-opacity", group: "Background", name: "Grid strength", desc: "How strongly the grid shows, from 5 (barely) to 100 (solid).", kind: "percent", variable: "--ac-pattern-opacity", min: 5, max: 100, theme: "30", places: ALL },
 	color("border-color", "Frame", "Border", "A line around the whole block.", "none", "--ac-border", ALL),
 	size("padding", "Frame", "Padding", "In pixels: room between the block's edge and what's in it.", 0, 120, "none", ALL),
 	size("radius", "Frame", "Corners", "In pixels: how round corners are, the block's, its days' and its bars'.", 0, 60, "the theme's", ALL),
@@ -164,7 +200,19 @@ export function readLookValue(key: LookKey, text: string): { value: string } | {
 		if (!Number.isFinite(n) || n < min || n > max) return { problem: `${field.name} should be a number of pixels from ${min} to ${max}.` };
 		return { value: String(n) };
 	}
-	if (/[;{}<>]/.test(value)) return { problem: `"${value}" isn't a ${field.kind === "font" ? "font" : "color"}.` };
+	if (field.kind === "percent") {
+		const n = Number(value.replace(/%$/, "").trim());
+		const { min = 0, max = 100 } = field;
+		if (!Number.isFinite(n) || n < min || n > max) return { problem: `${field.name} should be a number from ${min} to ${max}.` };
+		return { value: String(n) };
+	}
+	if (field.kind === "choice") {
+		const said = value.toLowerCase();
+		const found = field.choices?.find(([v, label]) => v === said || label.toLowerCase() === said || label.toLowerCase().startsWith(`${said},`));
+		if (!found) return { problem: `${field.name} should be one of: ${(field.choices ?? []).map(([v]) => v).join(", ")}.` };
+		return { value: found[0] };
+	}
+	if (/[;{}<>]/.test(value)) return { problem: `"${value}" isn't a ${field.kind === "font" ? "font" : field.kind === "picture" ? "picture" : "color"}.` };
 	return { value };
 }
 
@@ -181,7 +229,7 @@ export function cleanLook(raw: unknown): Look {
 }
 
 /** Colors only: what the sidebar's small calendar takes from the vault's look. */
-export const COMPACT_KEYS: LookKey[] = LOOK_FIELDS.filter((f) => f.kind === "color" && f.key !== "background" && f.key !== "border-color").map((f) => f.key);
+export const COMPACT_KEYS: LookKey[] = LOOK_FIELDS.filter((f) => f.kind === "color" && f.group !== "Background" && f.key !== "border-color").map((f) => f.key);
 
 /** The CSS variables a block sets: the vault's look, then the block's over it. */
 export function lookVariables(vault: Look, block: Look, keys: readonly LookKey[] = LOOK_KEYS): Record<string, string> {
@@ -199,11 +247,41 @@ export function lookVariables(vault: Look, block: Look, keys: readonly LookKey[]
 		} else if (key === "radius") {
 			vars["--anvil-radius-s"] = `${value}px`;
 			vars["--anvil-radius-m"] = `${value}px`;
-		} else if (field.kind === "size") vars[field.variable] = `${value}px`;
+		} else if (key === "picture" || PATTERN_PARTS.includes(key)) {
+			// The picture's address is the block's to find; the grid is drawn whole below.
+		} else if (key === "picture-fit") {
+			vars["--ac-picture-size"] = value === "fit" ? "contain" : value === "tile" ? "auto" : "cover";
+			vars["--ac-picture-repeat"] = value === "tile" ? "repeat" : "no-repeat";
+		} else if (key === "picture-fade") vars[field.variable] = String(1 - Number(value) / 100);
+		else if (key === "pattern-opacity") vars[field.variable] = String(Number(value) / 100);
+		else if (field.kind === "size") vars[field.variable] = `${value}px`;
 		else if (field.kind === "font") vars[field.variable] = /^var\(|,|^["']/.test(value) ? value : `"${value}"`;
 		else vars[field.variable] = value;
 	}
+	const pattern = patternOf(vault, block);
+	if (pattern && keys.includes("pattern")) {
+		const tile = patternTile(pattern);
+		vars["--ac-pattern"] = tile.image;
+		vars["--ac-pattern-size"] = `${tile.width}px ${tile.height}px`;
+	}
 	return vars;
+}
+
+/** The grid keys drawn together, as one tile. */
+const PATTERN_PARTS: LookKey[] = ["pattern", "pattern-style", "pattern-hex", "pattern-size", "pattern-width"];
+
+/** The background grid a look asks for, or null for none. */
+export function patternOf(vault: Look, block: Look): PatternSpec | null {
+	const get = (key: LookKey): string | undefined => block[key] ?? vault[key];
+	const shape = get("pattern");
+	if (shape !== "squares" && shape !== "hexes" && shape !== "triangles") return null;
+	return {
+		shape,
+		style: get("pattern-style") === "dots" ? "dots" : "lines",
+		hex: get("pattern-hex") === "pointy" ? "pointy" : "flat",
+		size: Number(get("pattern-size") ?? 40),
+		width: Number(get("pattern-width") ?? 1),
+	};
 }
 
 /** A size of a look, as a number, or null when nothing sets it. */

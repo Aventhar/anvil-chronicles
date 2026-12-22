@@ -7,6 +7,8 @@
 import { App, ButtonComponent, Modal, Setting } from "obsidian";
 import type { Calendar } from "./calendar/model";
 import { parseDate } from "./calendar/dates";
+import { guardUnsaved, UnsavedGuard } from "./kit/ui/unsaved";
+import { sameValue } from "./kit/same";
 import { BLOCK_VIEWS, BlockSettings, BlockView, TIMELINE_STYLES, TimelineStyle } from "./views/spec";
 
 export interface BlockSettingsOptions {
@@ -30,6 +32,7 @@ const listOf = (text: string): string[] =>
 
 export class BlockSettingsModal extends Modal {
 	private draft: BlockSettings;
+	private guard: UnsavedGuard;
 
 	constructor(
 		app: App,
@@ -37,6 +40,17 @@ export class BlockSettingsModal extends Modal {
 	) {
 		super(app);
 		this.draft = structuredClone(options.settings);
+		this.guard = guardUnsaved(this, {
+			changed: () => !sameValue(this.draft, this.options.settings),
+			save: () => this.saveAndClose(),
+			message: "This block's settings have changes that aren't saved.",
+		});
+	}
+
+	private saveAndClose(): void {
+		this.guard.leave();
+		this.close();
+		void this.options.save(this.draft);
 	}
 
 	onOpen(): void {
@@ -134,13 +148,13 @@ export class BlockSettingsModal extends Modal {
 			.addToggle((toggle) => toggle.setValue(d.others).onChange((v) => (d.others = v)));
 
 		const buttons = el.createDiv({ cls: "modal-button-container" });
-		new ButtonComponent(buttons).setButtonText("Cancel").onClick(() => this.close());
+		new ButtonComponent(buttons).setButtonText("Cancel").onClick(() => {
+			this.guard.leave();
+			this.close();
+		});
 		new ButtonComponent(buttons)
 			.setButtonText("Save")
 			.setCta()
-			.onClick(() => {
-				this.close();
-				void this.options.save(this.draft);
-			});
+			.onClick(() => this.saveAndClose());
 	}
 }

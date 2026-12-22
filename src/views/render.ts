@@ -6,6 +6,7 @@
  * the same class.
  */
 
+import { isPicture } from "../kit/pictures";
 import { makeReorderable } from "../kit/ui/reorder";
 import { App, Keymap, MarkdownRenderChild, Menu, setIcon } from "obsidian";
 import type { Calendar, Moon } from "../calendar/model";
@@ -17,7 +18,7 @@ import { ChronicleEvent, EventFilter, byTime, eventsBetween, matchesFilter, occu
 import { BlockSettings, BlockSpec, BlockView, TimelineStyle } from "./spec";
 import { packRows, ticksFor } from "./scale";
 import { MonthPage, columnsOf, festivalDays, lengthInWords, monthWeeks, pageOf, pagesOf, stepPage, weekSpan } from "./layout";
-import { COMPACT_KEYS, Look, LookPlace, lookNumber, lookVariables, placeOf } from "./look";
+import { COMPACT_KEYS, Look, LookPlace, lookNumber, lookVariables, patternOf, placeOf } from "./look";
 
 export interface ViewHost {
 	app: App;
@@ -135,8 +136,17 @@ export class ChronicleBlock extends MarkdownRenderChild {
 		if (this.options.compact) root.addClass("ac-compact");
 		const look = this.look();
 		root.setCssProps(lookVariables(this.host.look(), look, this.options.compact ? COMPACT_KEYS : undefined));
-		if (look["border-color"] ?? this.host.look()["border-color"]) root.addClass("has-border");
-		if ((look.background ?? this.host.look().background) || (look.padding ?? this.host.look().padding)) root.addClass("has-frame");
+		const vault = this.host.look();
+		if (look["border-color"] ?? vault["border-color"]) root.addClass("has-border");
+		// A picture and a grid behind it, not in the sidebar's small calendar.
+		const picture = this.options.compact ? null : this.pictureUrl(look.picture ?? vault.picture);
+		if (picture) {
+			root.setCssProps({ "--ac-picture": `url("${picture.replace(/["\\]/g, "\\$&")}")` });
+			root.addClass("has-picture");
+		}
+		const pattern = !this.options.compact && patternOf(vault, look) !== null;
+		if (pattern) root.addClass("has-pattern");
+		if (look.background ?? vault.background ?? look.padding ?? vault.padding ?? (picture || pattern || undefined)) root.addClass("has-frame");
 		// A strip with the title and the toolbar, above or below; in the sidebar, the title alone.
 		const strip = this.options.compact ? null : root.createDiv({ cls: "ac-strip" });
 		if (this.spec.title) (strip ?? root).createDiv({ cls: "ac-block-title", text: this.spec.title });
@@ -850,6 +860,15 @@ export class ChronicleBlock extends MarkdownRenderChild {
 			item.createSpan({ cls: "ac-when", text: event.repeat ? repeatWords(event) : whenText(calendar, event) });
 			if (event.source) item.createSpan({ cls: "ac-own-date", text: ownWhen(event) });
 		}
+	}
+
+	/** A picture's address, from a path or a link to it, or null when there's none such. */
+	private pictureUrl(written: string | undefined): string | null {
+		if (!written) return null;
+		const link = written.replace(/^!?\[\[|\]\]$/g, "").split("|")[0].trim();
+		const { app } = this.host;
+		const file = app.metadataCache.getFirstLinkpathDest(link, this.sourcePath) ?? app.vault.getFileByPath(link);
+		return file && isPicture(file.path) ? app.vault.getResourcePath(file) : null;
 	}
 
 	// ---------------------------------------------------------------------- links

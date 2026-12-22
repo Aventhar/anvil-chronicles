@@ -427,11 +427,28 @@ but not its sizes or font.
 | `axis-background` | Date strip background | Behind the dates along the top (to scale only). Unset, it follows `header-background`. |
 | `now-color`       | Today line            | The line for today (to scale only). Unset, it follows `today-color`. |
 
+**Background**, in every view: a color, a picture and a grid, one over the other.
+
+| Line              | Setting          | What it does                                              |
+|-------------------|------------------|-----------------------------------------------------------|
+| `background`      | Background color | Behind the whole block, and what a faded picture fades into. |
+| `picture`         | Picture          | A picture from the vault, by its path or a `[[link]]`: a map, parchment, a painting. |
+| `picture-fit`     | Picture fit      | `fill` (the default, cropping its edges), `fit` (whole) or `tile` (repeated). |
+| `picture-fade`    | Picture fade     | 0 to 95: how far it fades, so text over it reads.          |
+| `pattern`         | Background grid  | `squares`, `hexes` or `triangles`, as on an Anvil-Landmarks scene; `none` for none. |
+| `pattern-style`   | Grid drawn as    | `lines`, or `dots` where the lines meet.                   |
+| `pattern-hex`     | Hexes            | `flat` side up or `pointy` (point up).                     |
+| `pattern-size`    | Grid cell size   | Pixels across a square, a hex from corner to corner, or a triangle's side. |
+| `pattern-color`   | Grid color       | Its lines or dots.                                         |
+| `pattern-width`   | Grid thickness   | Its lines, or the width of its dots.                       |
+| `pattern-opacity` | Grid strength    | 5 to 100: how strongly it shows. 30 unless set.            |
+
+Over a light picture in a dark theme, set a darker **Text color** too, or fade the picture.
+
 **Frame**, in every view:
 
 | Line           | Setting    | What it styles                                    |
 |----------------|------------|---------------------------------------------------|
-| `background`   | Background | Behind the whole block.                           |
 | `border-color` | Border     | A line around the whole block.                    |
 | `padding`      | Padding    | Room between the block's edge and what's in it.   |
 | `radius`       | Corners    | How round corners are: the block's, its days' and its bars'. |

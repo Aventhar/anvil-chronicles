@@ -4,6 +4,8 @@
  * Works on a copy; nothing is saved until Save.
  */
 
+import { guardUnsaved, UnsavedGuard } from "./kit/ui/unsaved";
+import { sameValue } from "./kit/same";
 import { App, ButtonComponent, Modal, Setting } from "obsidian";
 import { Calendar, readCalendar, writeCalendar } from "./calendar/model";
 import { formatDate, parseDate, todayIn } from "./calendar/dates";
@@ -20,6 +22,7 @@ const whole = (text: string, fallback: number): number => {
 
 export class CalendarModal extends Modal {
 	private draft: Calendar;
+	private guard: UnsavedGuard;
 	private summaryEl!: HTMLElement;
 	/** The calendar of its world this one is lined up with, by name. */
 	private mate = "";
@@ -34,6 +37,19 @@ export class CalendarModal extends Modal {
 	) {
 		super(app);
 		this.draft = structuredClone(calendar);
+		const start = structuredClone(calendar);
+		this.guard = guardUnsaved(this, {
+			changed: () => !sameValue(this.draft, start),
+			save: () => this.saveAndClose(),
+			message: "This calendar has changes that aren't saved.",
+		});
+	}
+
+	private async saveAndClose(): Promise<void> {
+		const { calendar } = readCalendar(writeCalendar(this.draft), this.draft.name || "Calendar");
+		await this.onSave(calendar);
+		this.guard.leave();
+		this.close();
 	}
 
 	onOpen(): void {
@@ -441,15 +457,14 @@ export class CalendarModal extends Modal {
 
 	private drawButtons(el: HTMLElement): void {
 		const buttons = el.createDiv({ cls: "modal-button-container" });
-		new ButtonComponent(buttons).setButtonText("Cancel").onClick(() => this.close());
+		new ButtonComponent(buttons).setButtonText("Cancel").onClick(() => {
+			this.guard.leave();
+			this.close();
+		});
 		new ButtonComponent(buttons)
 			.setButtonText("Save")
 			.setCta()
-			.onClick(async () => {
-				const { calendar } = readCalendar(writeCalendar(this.draft), this.draft.name || "Calendar");
-				await this.onSave(calendar);
-				this.close();
-			});
+			.onClick(() => void this.saveAndClose());
 	}
 
 	// --------------------------------------------------------------------- fields

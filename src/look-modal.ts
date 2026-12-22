@@ -7,6 +7,8 @@
 import { App, ButtonComponent, Modal, Setting } from "obsidian";
 import type { PaletteStore } from "./kit/palette-store";
 import { lookRows } from "./look-fields";
+import { guardUnsaved, UnsavedGuard } from "./kit/ui/unsaved";
+import { sameValue } from "./kit/same";
 import { LOOK_GROUPS, Look, LookPlace, PLACE_NAMES } from "./views/look";
 
 export interface LookModalOptions {
@@ -26,6 +28,7 @@ export interface LookModalOptions {
 export class LookModal extends Modal {
 	private draft: Look;
 	private saved = false;
+	private guard: UnsavedGuard;
 	/** Every field, not only those the block's view uses. */
 	private everything = false;
 
@@ -35,12 +38,24 @@ export class LookModal extends Modal {
 	) {
 		super(app);
 		this.draft = { ...options.look };
+		this.guard = guardUnsaved(this, {
+			changed: () => !sameValue(this.draft, this.options.look),
+			save: () => this.saveAndClose(),
+			message: "This block's style has changes that aren't saved.",
+		});
 	}
 
 	onOpen(): void {
 		this.modalEl.addClass("anvil-chronicles-modal", "ac-look-modal");
 		this.titleEl.setText("Block style");
 		this.draw();
+	}
+
+	private async saveAndClose(): Promise<void> {
+		this.saved = true;
+		await this.options.save({ ...this.draft });
+		this.guard.leave();
+		this.close();
 	}
 
 	onClose(): void {
@@ -97,15 +112,14 @@ export class LookModal extends Modal {
 			this.options.preview({});
 			this.draw();
 		});
-		new ButtonComponent(buttons).setButtonText("Cancel").onClick(() => this.close());
+		new ButtonComponent(buttons).setButtonText("Cancel").onClick(() => {
+			this.guard.leave();
+			this.close();
+		});
 		new ButtonComponent(buttons)
 			.setButtonText("Save")
 			.setCta()
-			.onClick(async () => {
-				this.saved = true;
-				await this.options.save({ ...this.draft });
-				this.close();
-			});
+			.onClick(() => void this.saveAndClose());
 		el.scrollTop = scroll;
 	}
 }
