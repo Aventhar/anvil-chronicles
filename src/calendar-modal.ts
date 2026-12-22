@@ -1,18 +1,21 @@
 /**
- * Making and changing a calendar: its name and how dates are written, its months,
- * week, leap rules, eras, moons and hours, with what it adds up to shown as you go.
- * Works on a copy; nothing is saved until Save.
+ * Making and changing a calendar: its name and how dates are written, its months and
+ * leap years, week, eras, holidays, moons and hours, and its world, with what it adds
+ * up to shown as you go. Works on a copy; nothing is saved, or for a new calendar
+ * made, until Save.
  */
 
 import { guardUnsaved, UnsavedGuard } from "./kit/ui/unsaved";
+import { enterSubmits } from "./kit/ui/windows";
 import { sameValue } from "./kit/same";
-import { App, ButtonComponent, Modal, Setting } from "obsidian";
-import { Calendar, readCalendar, writeCalendar } from "./calendar/model";
+import { App, ButtonComponent, Modal, Setting, setTooltip } from "obsidian";
+import { Calendar, MOON_SIZES, firstWeekdayAfterRemoving, firstWeekdayAfterSwapping, readCalendar, writeCalendar } from "./calendar/model";
 import { formatDate, parseDate, todayIn } from "./calendar/dates";
 import { convertDay, offsetFor, sameWorld } from "./calendar/world";
 import { yearLength } from "./calendar/reckon";
 import { parseRepeat, repeatDays } from "./calendar/repeat";
-import { ColorPickerModal } from "./kit/ui/color-picker";
+import { ColorPickerModal, resolveColor } from "./kit/ui/color-picker";
+import { colorName, descriptionsAsHelp } from "./kit/ui/fields";
 import type { PaletteStore } from "./kit/palette-store";
 
 const whole = (text: string, fallback: number): number => {
@@ -20,41 +23,78 @@ const whole = (text: string, fallback: number): number => {
 	return Number.isInteger(n) ? n : fallback;
 };
 
+export interface CalendarModalOptions {
+	calendar: Calendar;
+	/** A calendar not made yet: titled "New calendar", and made by Save. */
+	isNew: boolean;
+	save: (calendar: Calendar) => Promise<void>;
+	palette: PaletteStore | null;
+	/** The vault's other calendars: their names are taken, and this one can line up with one of its world. */
+	others: Calendar[];
+}
+
 export class CalendarModal extends Modal {
 	private draft: Calendar;
 	private guard: UnsavedGuard;
 	private summaryEl!: HTMLElement;
+	/** Says what's wrong with the name, once it's been changed or Save pressed. */
+	private nameProblemEl: HTMLElement | null = null;
 	/** The calendar of its world this one is lined up with, by name. */
 	private mate = "";
+	/** Whether this is the first time the window is drawn, to put the cursor in the name. */
+	private first = true;
 
 	constructor(
 		app: App,
-		calendar: Calendar,
-		private onSave: (calendar: Calendar) => Promise<void>,
-		private palette: PaletteStore | null = null,
-		/** The vault's other calendars, to line this one up with one of its world. */
-		private others: Calendar[] = []
+		private options: CalendarModalOptions
 	) {
 		super(app);
-		this.draft = structuredClone(calendar);
-		const start = structuredClone(calendar);
+		this.draft = structuredClone(options.calendar);
+		const start = structuredClone(options.calendar);
 		this.guard = guardUnsaved(this, {
 			changed: () => !sameValue(this.draft, start),
 			save: () => this.saveAndClose(),
-			message: "This calendar has changes that aren't saved.",
+			message: options.isNew ? "This new calendar isn't saved yet." : "This calendar has changes that aren't saved.",
 		});
 	}
 
+	private get others(): Calendar[] {
+		return this.options.others;
+	}
+
+	/** Why the name can't be used, or null when it can. */
+	private nameProblem(): string | null {
+		const name = this.draft.name.trim();
+		if (!name) return "Give the calendar a name.";
+		if (this.others.some((c) => c.name.toLowerCase() === name.toLowerCase())) return `There's a calendar named ${name} already.`;
+		return null;
+	}
+
+	private showNameProblem(): boolean {
+		const problem = this.nameProblem();
+		this.nameProblemEl?.setText(problem ?? "");
+		this.nameProblemEl?.toggleClass("anvil-hidden", !problem);
+		return problem === null;
+	}
+
 	private async saveAndClose(): Promise<void> {
+		if (!this.showNameProblem()) {
+			this.contentEl.scrollTop = 0;
+			return;
+		}
 		const { calendar } = readCalendar(writeCalendar(this.draft), this.draft.name || "Calendar");
-		await this.onSave(calendar);
+		await this.options.save(calendar);
 		this.guard.leave();
 		this.close();
 	}
 
 	onOpen(): void {
-		this.modalEl.addClass("anvil-chronicles", "ac-calendar-modal");
-		this.titleEl.setText(`Calendar: ${this.draft.name}`);
+		// Explanations sit in a "?" beside each name, so the window reads as a list of names.
+		descriptionsAsHelp(this.contentEl);
+		this.modalEl.addClass("anvil-chronicles-modal", "ac-calendar-modal");
+		this.titleEl.setText(this.options.isNew ? "New calendar" : `Edit ${this.options.calendar.name}`);
+		// Enter in a field saves, as in every Anvil window.
+		enterSubmits(this, () => void this.saveAndClose());
 		this.draw();
 	}
 
@@ -69,14 +109,14 @@ export class CalendarModal extends Modal {
 		el.empty();
 		this.summaryEl = el.createDiv({ cls: "ac-calendar-summary" });
 		this.drawGeneral(el);
-		this.drawWorld(el);
 		this.drawMonths(el);
-		this.drawWeek(el);
 		this.drawLeap(el);
+		this.drawWeek(el);
 		this.drawEras(el);
-		this.drawMoons(el);
 		this.drawHolidays(el);
+		this.drawMoons(el);
 		this.drawTime(el);
+		this.drawWorld(el);
 		this.drawButtons(el);
 		this.summarize();
 		el.scrollTop = scroll;
@@ -124,16 +164,22 @@ export class CalendarModal extends Modal {
 
 	private drawGeneral(el: HTMLElement): void {
 		const group = this.section(el, "Calendar");
-		new Setting(group)
-			.setName("Name")
-			.setDesc("Notes and blocks name their calendar by this.")
-			.addText((text) =>
-				text.setValue(this.draft.name).onChange((value) => {
-					this.draft.name = value.trim();
-					this.titleEl.setText(`Calendar: ${this.draft.name}`);
-					this.changed();
-				})
-			);
+		const name = new Setting(group).setName("Name").setDesc("Notes and blocks name their calendar by this.");
+		name.addText((text) => {
+			text.setValue(this.draft.name).onChange((value) => {
+				this.draft.name = value.trim();
+				this.showNameProblem();
+				this.changed();
+			});
+			if (this.first) {
+				this.first = false;
+				this.modalEl.win.setTimeout(() => {
+					text.inputEl.focus();
+					text.inputEl.select();
+				}, 0);
+			}
+		});
+		this.nameProblemEl = name.descEl.createDiv({ cls: "anvil-field-problem anvil-hidden" });
 		const example = (): string => {
 			const today = todayIn(this.draft) ?? { day: 0, precision: "day" as const };
 			return formatDate(this.draft, today);
@@ -172,21 +218,15 @@ export class CalendarModal extends Modal {
 	private drawMonths(el: HTMLElement): void {
 		const group = this.section(el, "Months", "In order through the year. A festival is days between months that belong to no week.");
 		this.draft.months.forEach((month, i) => {
-			const row = new Setting(group).setClass("ac-row");
-			row.nameEl.setText(`${i + 1}`);
-			this.textField(row, "Name", month.name, (v) => (month.name = v));
+			const row = this.row(group, `${i + 1}`);
+			this.textField(row, "Name", month.name, (v) => (month.name = v), "ac-name");
 			this.textField(row, "Short", month.short ?? "", (v) => (v ? (month.short = v) : delete month.short), "ac-short");
 			this.numberField(row, "Days", month.days, (v) => (month.days = Math.max(1, v)));
-			row.addToggle((toggle) =>
-				toggle
-					.setTooltip("Festival: outside the week")
-					.setValue(Boolean(month.festival))
-					.onChange((on) => {
-						if (on) month.festival = true;
-						else delete month.festival;
-						this.changed();
-					})
-			);
+			this.toggleField(row, "Festival", "Outside the week", Boolean(month.festival), (on) => {
+				if (on) month.festival = true;
+				else delete month.festival;
+				this.changed();
+			});
 			this.rowButtons(row, this.draft.months, i, () => {
 				// Leap rules name months by place: keep them on the same month.
 				this.draft.leap = this.draft.leap.filter((r) => r.month !== i).map((r) => (r.month > i ? { ...r, month: r.month - 1 } : r));
@@ -200,18 +240,19 @@ export class CalendarModal extends Modal {
 	private drawWeek(el: HTMLElement): void {
 		const group = this.section(el, "Week", "The days of the week, in order. A calendar without weekdays has no week.");
 		this.draft.weekdays.forEach((weekday, i) => {
-			const row = new Setting(group).setClass("ac-row");
-			row.nameEl.setText(`${i + 1}`);
-			this.textField(row, "Name", weekday.name, (v) => (weekday.name = v));
+			const row = this.row(group, `${i + 1}`);
+			this.textField(row, "Name", weekday.name, (v) => (weekday.name = v), "ac-name");
 			this.textField(row, "Short", weekday.short ?? "", (v) => (v ? (weekday.short = v) : delete weekday.short), "ac-short");
 			this.rowButtons(row, this.draft.weekdays, i, () => {
-				if (this.draft.firstWeekday >= this.draft.weekdays.length - 1) this.draft.firstWeekday = 0;
+				// Year 1 starts on the weekday it did, whichever goes.
+				this.draft.firstWeekday = firstWeekdayAfterRemoving(this.draft.firstWeekday, i, this.draft.weekdays.length - 1);
 			});
 		});
 		this.addButton(group, "Add a weekday", () => this.draft.weekdays.push({ name: `Day ${this.draft.weekdays.length + 1}` }));
 		if (this.draft.weekdays.length) {
 			new Setting(group)
 				.setName("The first day of year 1 is a")
+				.setDesc("Every other day's weekday follows from it.")
 				.addDropdown((dropdown) => {
 					this.draft.weekdays.forEach((w, i) => dropdown.addOption(String(i), w.name));
 					dropdown.setValue(String(this.draft.firstWeekday)).onChange((v) => {
@@ -231,13 +272,14 @@ export class CalendarModal extends Modal {
 			"Extra days in a month every few years: when the year, less the offset, divides by Every, unless it divides by Skip, unless it divides by Keep. The Gregorian rule: every 4, skip 100, keep 400."
 		);
 		this.draft.leap.forEach((rule, i) => {
-			const row = new Setting(group).setClass("ac-row");
+			const row = this.row(group, `${i + 1}`);
 			row.addDropdown((dropdown) => {
 				this.draft.months.forEach((m, mi) => dropdown.addOption(String(mi), m.name));
 				dropdown.setValue(String(rule.month)).onChange((v) => {
 					rule.month = Number(v);
 					this.changed();
 				});
+				this.label(row, "Month", dropdown.selectEl);
 			});
 			this.numberField(row, "Days", rule.days, (v) => (rule.days = Math.max(1, v)));
 			this.numberField(row, "Every", rule.every, (v) => (rule.every = Math.max(1, v)));
@@ -258,32 +300,22 @@ export class CalendarModal extends Modal {
 			"Each era counts its years from 1, starting at a year of the calendar's own count. One era may count down, for the years before the first. A quiet era's name is left out when dates are written, as CE often is."
 		);
 		this.draft.eras.forEach((era, i) => {
-			const row = new Setting(group).setClass("ac-row");
-			this.textField(row, "Name", era.name, (v) => (era.name = v));
+			const row = this.row(group, `${i + 1}`);
+			this.textField(row, "Name", era.name, (v) => (era.name = v), "ac-name");
 			this.textField(row, "Short", era.short, (v) => (era.short = v || era.name), "ac-short");
 			if (!era.before) this.numberField(row, "Starts", era.start, (v) => (era.start = v));
-			row.addToggle((toggle) =>
-				toggle
-					.setTooltip("Counts down, before the first era")
-					.setValue(Boolean(era.before))
-					.onChange((on) => {
-						if (on) {
-							for (const other of this.draft.eras) delete other.before;
-							era.before = true;
-						} else delete era.before;
-						this.draw();
-					})
-			);
-			row.addToggle((toggle) =>
-				toggle
-					.setTooltip("Quiet: left out when dates are written")
-					.setValue(Boolean(era.quiet))
-					.onChange((on) => {
-						if (on) era.quiet = true;
-						else delete era.quiet;
-						this.changed();
-					})
-			);
+			this.toggleField(row, "Counts down", "Counts down, before the first era", Boolean(era.before), (on) => {
+				if (on) {
+					for (const other of this.draft.eras) delete other.before;
+					era.before = true;
+				} else delete era.before;
+				this.draw();
+			});
+			this.toggleField(row, "Quiet", "Left out when dates are written", Boolean(era.quiet), (on) => {
+				if (on) era.quiet = true;
+				else delete era.quiet;
+				this.changed();
+			});
 			this.rowButtons(row, this.draft.eras, i, null, false);
 		});
 		this.addButton(group, "Add an era", () => this.draft.eras.push({ name: "New era", short: "NE", start: 1 }));
@@ -292,26 +324,29 @@ export class CalendarModal extends Modal {
 	// ---------------------------------------------------------------------- moons
 
 	private drawMoons(el: HTMLElement): void {
-		const group = this.section(el, "Moons", "A cycle is the days from one new moon to the next; it needn't be whole. Shift moves the first new moon.");
+		const group = this.section(el, "Moons", "A cycle is the days from one new moon to the next; it needn't be whole. Shift moves the first new moon. Icon size is how big it's drawn beside each day.");
 		this.draft.moons.forEach((moon, i) => {
-			const row = new Setting(group).setClass("ac-row");
-			this.textField(row, "Name", moon.name, (v) => (moon.name = v));
+			const row = this.row(group, `${i + 1}`);
+			this.textField(row, "Name", moon.name, (v) => (moon.name = v), "ac-name");
 			this.decimalField(row, "Cycle", moon.cycle, (v) => (moon.cycle = v > 0 ? v : moon.cycle));
 			this.decimalField(row, "Shift", moon.shift, (v) => (moon.shift = v));
-			const swatch = row.controlEl.createEl("button", { cls: "ac-swatch", attr: { "aria-label": "Color" } });
-			swatch.style.setProperty("--ac-swatch", moon.color ?? "var(--text-muted)");
-			swatch.addEventListener("click", () =>
-				new ColorPickerModal(
-					this.app,
-					`${moon.name}: color`,
-					moon.color ?? null,
-					(color) => {
-						moon.color = color;
-						swatch.style.setProperty("--ac-swatch", color);
-					},
-					{ palette: this.palette, themeColors: false }
-				).open()
-			);
+			this.colorField(row, `${moon.name || "Moon"}: color`, moon.color, "var(--text-muted)", (color) => (moon.color = color));
+			row.addText((text) => {
+				text.setPlaceholder(String(MOON_SIZES.normal))
+					.setValue(moon.size === undefined ? "" : String(moon.size))
+					.onChange((v) => {
+						const n = Math.round(Number(v.trim()));
+						if (!v.trim()) delete moon.size;
+						else if (Number.isFinite(n) && n >= MOON_SIZES.min && n <= MOON_SIZES.max) moon.size = n;
+						this.changed();
+					});
+				text.inputEl.type = "number";
+				text.inputEl.min = String(MOON_SIZES.min);
+				text.inputEl.max = String(MOON_SIZES.max);
+				text.inputEl.addClass("ac-number");
+				this.label(row, "Icon size", text.inputEl);
+				setTooltip(text.inputEl, `In pixels, beside each day: ${MOON_SIZES.min} to ${MOON_SIZES.max}. Blank for ${MOON_SIZES.normal}.`);
+			});
 			this.rowButtons(row, this.draft.moons, i, null, false);
 		});
 		this.addButton(group, "Add a moon", () => this.draft.moons.push({ name: "Moon", cycle: 29.5, shift: 0 }));
@@ -326,32 +361,25 @@ export class CalendarModal extends Modal {
 			"Days the calendar keeps, by a rule: 15 Seedwake, 2nd Marketday of Thawmoot, last full moon of the year, every 4 years from 1040. Birthdays and other days of your own go in notes, with the anv-repeat property."
 		);
 		this.draft.holidays.forEach((holiday, i) => {
-			const row = new Setting(group).setClass("ac-row").setClass("ac-holiday-row");
+			const row = this.row(group, `${i + 1}`).setClass("ac-holiday-row");
 			const next = group.createDiv({ cls: "ac-holiday-next" });
 			const showNext = (): void => next.setText(this.nextHoliday(holiday.when));
 			this.textField(row, "Name", holiday.name, (v) => (holiday.name = v), "ac-short");
-			this.textField(row, "When", holiday.when, (v) => {
-				holiday.when = v;
-				showNext();
-			}, "ac-rule");
+			this.textField(
+				row,
+				"When",
+				holiday.when,
+				(v) => {
+					holiday.when = v;
+					showNext();
+				},
+				"ac-rule"
+			);
 			this.numberField(row, "Days", holiday.days ?? 1, (v) => {
 				if (v > 1) holiday.days = v;
 				else delete holiday.days;
 			});
-			const swatch = row.controlEl.createEl("button", { cls: "ac-swatch", attr: { "aria-label": "Color" } });
-			swatch.style.setProperty("--ac-swatch", holiday.color ?? "var(--text-accent)");
-			swatch.addEventListener("click", () =>
-				new ColorPickerModal(
-					this.app,
-					`${holiday.name}: color`,
-					holiday.color ?? null,
-					(color) => {
-						holiday.color = color;
-						swatch.style.setProperty("--ac-swatch", color);
-					},
-					{ palette: this.palette, themeColors: false }
-				).open()
-			);
+			this.colorField(row, `${holiday.name || "Holiday"}: color`, holiday.color, "var(--text-accent)", (color) => (holiday.color = color));
 			this.rowButtons(row, this.draft.holidays, i, null);
 			// The next line follows its row.
 			row.settingEl.after(next);
@@ -434,14 +462,26 @@ export class CalendarModal extends Modal {
 				});
 			});
 		const row = new Setting(el).setClass("ac-row").setName("Same day");
-		this.textField(row, "This calendar's date", hereText, (v) => {
-			hereText = v;
-			line();
-		}, "ac-rule");
-		this.textField(row, `Its date in ${mate.name}`, thereText, (v) => {
-			thereText = v;
-			line();
-		}, "ac-rule");
+		this.textField(
+			row,
+			"This calendar's date",
+			hereText,
+			(v) => {
+				hereText = v;
+				line();
+			},
+			"ac-rule"
+		);
+		this.textField(
+			row,
+			`Its date in ${mate.name}`,
+			thereText,
+			(v) => {
+				thereText = v;
+				line();
+			},
+			"ac-rule"
+		);
 		el.createDiv({ cls: "ac-holiday-next ac-world-status" }).appendChild(status);
 		line();
 	}
@@ -450,9 +490,9 @@ export class CalendarModal extends Modal {
 
 	private drawTime(el: HTMLElement): void {
 		const group = this.section(el, "Time of day");
-		const row = new Setting(group).setName("Hours in a day, minutes in an hour");
-		this.numberField(row, "Hours", this.draft.hoursPerDay, (v) => (this.draft.hoursPerDay = Math.max(1, v)));
-		this.numberField(row, "Minutes", this.draft.minutesPerHour, (v) => (this.draft.minutesPerHour = Math.max(1, v)));
+		const row = new Setting(group).setName("Hours and minutes").setDesc("How a time after a date is read and written.");
+		this.numberField(row, "Hours in a day", this.draft.hoursPerDay, (v) => (this.draft.hoursPerDay = Math.max(1, v)));
+		this.numberField(row, "Minutes in an hour", this.draft.minutesPerHour, (v) => (this.draft.minutesPerHour = Math.max(1, v)));
 	}
 
 	private drawButtons(el: HTMLElement): void {
@@ -469,47 +509,101 @@ export class CalendarModal extends Modal {
 
 	// --------------------------------------------------------------------- fields
 
+	/** A row of a list: its place in the list, then its fields, each labeled. */
+	private row(group: HTMLElement, place: string): Setting {
+		const row = new Setting(group).setClass("ac-row");
+		row.nameEl.setText(place);
+		return row;
+	}
+
+	/**
+	 * Puts a field under its column's label, so the label stays when the field is filled.
+	 * A text box or menu is wrapped in a label, which focuses it; a toggle or a swatch,
+	 * which take their own clicks, in a plain box.
+	 */
+	private label(row: Setting, label: string, field: HTMLElement, tag: "label" | "div" = "label"): HTMLElement {
+		const wrap = row.controlEl.createEl(tag, { cls: "ac-field" });
+		wrap.createSpan({ cls: "ac-field-label", text: label });
+		wrap.appendChild(field);
+		return wrap;
+	}
+
 	private textField(row: Setting, label: string, value: string, set: (value: string) => unknown, cls = ""): void {
 		row.addText((text) => {
-			text.setPlaceholder(label)
-				.setValue(value)
-				.onChange((v) => {
-					set(v.trim());
-					this.changed();
-				});
-			text.inputEl.setAttr("aria-label", label);
+			text.setValue(value).onChange((v) => {
+				set(v.trim());
+				this.changed();
+			});
 			if (cls) text.inputEl.addClass(cls);
+			this.label(row, label, text.inputEl);
 		});
 	}
 
 	private numberField(row: Setting, label: string, value: number, set: (value: number) => unknown): void {
 		row.addText((text) => {
-			text.setPlaceholder(label)
-				.setValue(String(value))
-				.onChange((v) => {
-					set(whole(v, value));
-					this.changed();
-				});
+			text.setValue(String(value)).onChange((v) => {
+				set(whole(v, value));
+				this.changed();
+			});
 			text.inputEl.type = "number";
 			text.inputEl.addClass("ac-number");
-			text.inputEl.setAttr("aria-label", label);
-			text.inputEl.setAttr("title", label);
+			this.label(row, label, text.inputEl);
 		});
 	}
 
 	private decimalField(row: Setting, label: string, value: number, set: (value: number) => unknown): void {
 		row.addText((text) => {
-			text.setPlaceholder(label)
-				.setValue(String(value))
-				.onChange((v) => {
-					const n = Number(v.trim());
-					if (Number.isFinite(n)) set(n);
-					this.changed();
-				});
+			text.setValue(String(value)).onChange((v) => {
+				const n = Number(v.trim());
+				if (Number.isFinite(n)) set(n);
+				this.changed();
+			});
 			text.inputEl.addClass("ac-number");
-			text.inputEl.setAttr("aria-label", label);
-			text.inputEl.setAttr("title", label);
+			text.inputEl.inputMode = "decimal";
+			this.label(row, label, text.inputEl);
 		});
+	}
+
+	/** A toggle with its name beside it, and a tooltip saying what it means. */
+	private toggleField(row: Setting, label: string, tooltip: string, value: boolean, set: (on: boolean) => void): void {
+		row.addToggle((toggle) => {
+			toggle.setValue(value).onChange(set);
+			const wrap = this.label(row, label, toggle.toggleEl, "div");
+			wrap.addClass("ac-toggle-field");
+			setTooltip(wrap, tooltip);
+		});
+	}
+
+	/**
+	 * A color, as the suite's swatches are, from the palette or mixed. Theme colors
+	 * aren't offered: a calendar's file goes to other vaults, with other themes.
+	 */
+	private colorField(row: Setting, title: string, value: string | undefined, unset: string, set: (color: string) => void): void {
+		const swatch = row.controlEl.createEl("button", { cls: "anvil-swatch" });
+		const fill = swatch.createDiv({ cls: "anvil-swatch-fill" });
+		let now = value ?? "";
+		const paint = (): void => {
+			fill.setCssProps({ background: now || unset });
+			swatch.toggleClass("is-unset", !now);
+			setTooltip(swatch, now ? `${title}: ${colorName(now, this.options.palette)}` : `${title}: not set`);
+		};
+		paint();
+		swatch.addEventListener("click", (evt) => {
+			evt.preventDefault();
+			new ColorPickerModal(
+				this.app,
+				title,
+				now ? resolveColor(now, swatch) : null,
+				(color) => {
+					now = color;
+					set(color);
+					paint();
+					this.changed();
+				},
+				{ palette: this.options.palette, paletteHome: "Settings → Anvil-Chronicles → Colors", themeColors: false }
+			).open();
+		});
+		this.label(row, "Color", swatch, "div");
 	}
 
 	/** Up, down and delete, for a row of a list. */
@@ -540,7 +634,7 @@ export class CalendarModal extends Modal {
 		}
 		row.addExtraButton((b) =>
 			b
-				.setIcon("trash")
+				.setIcon("trash-2")
 				.setTooltip("Delete")
 				.onClick(() => {
 					removed?.();
@@ -550,8 +644,12 @@ export class CalendarModal extends Modal {
 		);
 	}
 
-	/** Two months swapped places: leap rules follow their month. */
+	/** Two rows swapped places: leap rules follow their month, and year 1 its weekday. */
 	private moved(list: unknown[], a: number, b: number): void {
+		if (list === (this.draft.weekdays as unknown[])) {
+			this.draft.firstWeekday = firstWeekdayAfterSwapping(this.draft.firstWeekday, a, b);
+			return;
+		}
 		if (list !== (this.draft.months as unknown[])) return;
 		for (const rule of this.draft.leap) {
 			if (rule.month === a) rule.month = b;
@@ -568,4 +666,3 @@ export class CalendarModal extends Modal {
 		);
 	}
 }
-

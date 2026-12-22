@@ -53,7 +53,12 @@ export interface Moon {
 	/** The day number of a new moon. */
 	shift: number;
 	color?: string;
+	/** Its icon's size beside a day, in pixels; 12 when not given. */
+	size?: number;
 }
+
+/** How big a moon's icon can be, in pixels, and how big it is when not given. */
+export const MOON_SIZES = { min: 6, max: 64, normal: 12 };
 
 /** A day the calendar keeps every year, or as often as its rule says: "2nd Marketday of Thawmoot". */
 export interface Holiday {
@@ -224,6 +229,7 @@ export function readCalendar(raw: unknown, fallbackName = "Calendar"): ReadCalen
 		}
 		const moon: Moon = { name: moonName, cycle, shift: typeof m.shift === "number" && Number.isFinite(m.shift) ? m.shift : 0 };
 		if (text(m.color)) moon.color = text(m.color);
+		if (typeof m.size === "number" && Number.isFinite(m.size) && m.size >= MOON_SIZES.min && m.size <= MOON_SIZES.max) moon.size = Math.round(m.size);
 		moons.push(moon);
 	});
 
@@ -286,4 +292,30 @@ export function writeCalendar(calendar: Calendar): Record<string, unknown> {
 		format: calendar.format,
 		...(calendar.today ? { today: calendar.today } : {}),
 	};
+}
+
+/**
+ * The first weekday after a weekday is taken out of the week, so year 1 still starts
+ * on the weekday it did: one before it moves the index down. Taking out that weekday
+ * itself, the one after it takes its place.
+ */
+export function firstWeekdayAfterRemoving(first: number, removed: number, left: number): number {
+	if (left <= 0) return 0;
+	if (removed < first) return first - 1;
+	return first % left;
+}
+
+/** The first weekday after two weekdays change places: it follows its weekday. */
+export function firstWeekdayAfterSwapping(first: number, a: number, b: number): number {
+	return first === a ? b : first === b ? a : first;
+}
+
+/** A calendar name not yet taken: the name, else "Name 2", "Name 3"… Capitals don't count. */
+export function freeCalendarName(name: string, taken: string[]): string {
+	const used = new Set(taken.map((n) => n.toLowerCase()));
+	if (!used.has(name.toLowerCase())) return name;
+	for (let n = 2; ; n++) {
+		const next = `${name} ${n}`;
+		if (!used.has(next.toLowerCase())) return next;
+	}
 }

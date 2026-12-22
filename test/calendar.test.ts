@@ -237,6 +237,21 @@ describe("calendar files", () => {
 		expect(problems.length).toBe(8);
 	});
 
+	it("keep each moon's icon size, when it's one an icon can be", () => {
+		const { calendar } = readCalendar({
+			name: "Moons",
+			months: [{ name: "One", days: 30 }],
+			weekdays: ["A"],
+			moons: [
+				{ name: "Big", cycle: 28, size: 20 },
+				{ name: "Huge", cycle: 28, size: 500 },
+				{ name: "Plain", cycle: 28 },
+			],
+		});
+		expect(calendar.moons.map((m) => m.size)).toEqual([20, undefined, undefined]);
+		expect(writeCalendar(calendar).moons).toEqual(calendar.moons);
+	});
+
 	it("still make a calendar from nothing", () => {
 		const { calendar, problems } = readCalendar(null, "Empty");
 		expect(calendar.name).toBe("Empty");

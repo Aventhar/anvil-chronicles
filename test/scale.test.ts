@@ -3,7 +3,7 @@ import { readCalendar } from "../src/calendar/model";
 import { GREGORIAN, REACH } from "../src/calendar/samples";
 import { parseDate } from "../src/calendar/dates";
 import { yearStart } from "../src/calendar/reckon";
-import { packRows, tickStep, ticksFor } from "../src/views/scale";
+import { packRows, tickStep, ticksFor, crossLayout } from "../src/views/scale";
 
 const greg = readCalendar(GREGORIAN).calendar;
 const reach = readCalendar(REACH).calendar;
@@ -58,5 +58,50 @@ describe("rows of events", () => {
 		]);
 		expect(rows).toBe(2);
 		expect(Object.fromEntries(placed.map((p) => [p.item, p.row]))).toEqual({ a: 0, b: 1, c: 0, d: 1 });
+	});
+});
+
+describe("a scaled timeline laid out across", () => {
+	// Rows 26 high, a strip 32, a line 2, room of 12.
+	it("puts every row after the strip at the start", () => {
+		const out = crossLayout([26, 26], "start", 32, 2, 12);
+		expect(out.strip).toBe(0);
+		expect(out.lines).toEqual([32]);
+		expect(out.lanes).toEqual([
+			{ offset: 46, before: false },
+			{ offset: 72, before: false },
+		]);
+		expect(out.total).toBe(110);
+	});
+
+	it("puts every row before the strip at the end, nearest first", () => {
+		const out = crossLayout([26, 26], "end", 32, 2, 12);
+		expect(out.lanes).toEqual([
+			{ offset: 38, before: true },
+			{ offset: 12, before: true },
+		]);
+		expect(out.lines).toEqual([76]);
+		expect(out.strip).toBe(78);
+		expect(out.total).toBe(110);
+	});
+
+	it("takes turns either side in the middle, a line on each side of the strip", () => {
+		const out = crossLayout([20, 30, 20], "middle", 32, 2, 10);
+		// Before: the second row, 30. After: the first and third.
+		expect(out.lanes[1]).toEqual({ offset: 10, before: true });
+		expect(out.lines).toEqual([50, 84]);
+		expect(out.strip).toBe(52);
+		expect(out.lanes[0]).toEqual({ offset: 96, before: false });
+		expect(out.lanes[2]).toEqual({ offset: 116, before: false });
+		expect(out.total).toBe(146);
+	});
+
+	it("leaves room between the line and the strip", () => {
+		const start = crossLayout([26], "start", 32, 2, 12, 6);
+		expect(start.lines).toEqual([38]);
+		expect(start.lanes[0].offset).toBe(52);
+		const middle = crossLayout([26, 26], "middle", 32, 2, 12, 6);
+		expect(middle.lines).toEqual([50, 96]);
+		expect(middle.strip).toBe(58);
 	});
 });

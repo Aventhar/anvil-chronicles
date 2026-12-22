@@ -27,7 +27,7 @@ Drag it sideways, and zoom with the buttons, or Ctrl (or Cmd) and the scroll whe
 
 ```anvil-chronicles
 view: timeline
-style: scale
+timeline: scale
 calendar: Reckoning of the Reach
 folder: Anvil-Chronicles Examples/History of the Reach
 ```
@@ -67,7 +67,7 @@ date: Reaping 1041 AF
 
 ## A week, in a style of its own
 
-The week of the Spring Muster. A block can set how it looks with lines of its own: point at it and select the paintbrush to change them without typing. What a block leaves out follows **Settings → Anvil-Chronicles → Style**.
+The week of the Spring Muster. A block can set how it looks with lines of its own: point at it and select the pencil to change them without typing. What a block leaves out follows **Settings → Anvil-Chronicles → Style**.
 
 ```anvil-chronicles
 view: week
@@ -93,7 +93,7 @@ folder: Anvil-Chronicles Examples/History of the Reach
 date: Spindrift 442 TC
 ```
 
-To convert any date, use **Convert a date** from the command palette. The Anvil sidebar shows a note's date in every calendar of its world.
+To convert any date, use **Convert date** from the command palette. The Anvil sidebar shows a note's date in every calendar of its world.
 
 ## This month
 

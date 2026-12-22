@@ -3,7 +3,9 @@
  * Anvil-Layouts', then written by the plugin. A file already there is kept.
  */
 
-import { AbstractInputSuggest, App, Modal, Notice, Setting, TFolder } from "obsidian";
+import { App, Modal, Notice, Setting } from "obsidian";
+import { FolderSuggest } from "./kit/ui/pickers";
+import { plural } from "./kit/text";
 import { cleanFolder } from "./examples";
 
 export interface ExampleReport {
@@ -19,37 +21,8 @@ export interface ExampleReport {
 
 export interface ExampleInstaller {
 	installExamples(folder: string): Promise<ExampleReport>;
-	/** Where the samples are offered to go: Samples/Chronicles in the Anvil folder. */
+	/** Where the samples are offered to go: their own folder in the Anvil folder's Samples. */
 	examplesFolder(): string;
-}
-
-/** Suggests the vault's folders as the box is typed in. */
-class FolderSuggest extends AbstractInputSuggest<TFolder> {
-	constructor(
-		app: App,
-		private input: HTMLInputElement
-	) {
-		super(app, input);
-	}
-
-	getSuggestions(query: string): TFolder[] {
-		const lower = query.toLowerCase();
-		return this.app.vault
-			.getAllLoadedFiles()
-			.filter((f): f is TFolder => f instanceof TFolder && !f.isRoot())
-			.filter((f) => f.path.toLowerCase().includes(lower))
-			.sort((a, b) => a.path.localeCompare(b.path));
-	}
-
-	renderSuggestion(folder: TFolder, el: HTMLElement): void {
-		el.setText(folder.path);
-	}
-
-	selectSuggestion(folder: TFolder): void {
-		this.setValue(folder.path);
-		this.input.dispatchEvent(new Event("input"));
-		this.close();
-	}
 }
 
 export class ExamplesModal extends Modal {
@@ -67,6 +40,7 @@ export class ExamplesModal extends Modal {
 	}
 
 	onOpen(): void {
+		this.modalEl.addClass("anvil-chronicles-modal", "ac-samples-modal");
 		this.titleEl.setText("Install samples");
 		this.contentEl.createEl("p", {
 			text:
@@ -90,6 +64,7 @@ export class ExamplesModal extends Modal {
 				});
 				text.inputEl.addClass("ac-examples-folder");
 				new FolderSuggest(this.app, text.inputEl);
+				this.modalEl.win.setTimeout(() => text.inputEl.focus(), 0);
 			});
 
 		new Setting(this.contentEl)
@@ -124,8 +99,7 @@ export class ExamplesModal extends Modal {
 }
 
 function describe(report: ExampleReport, folder: string): string {
-	const notes = report.written === 1 ? "1 note" : `${report.written} notes`;
-	const parts = [`Installed the samples in ${folder}: ${notes} written`];
+	const parts = [`Installed the samples in ${folder}: ${plural(report.written, "note")} written`];
 	if (report.kept.length) parts.push(`${report.kept.length} already there and kept`);
 	if (report.calendarsAdded.length) parts.push(`${report.calendarsAdded.join(" and ")} added to your calendars`);
 	if (report.worldSet) parts.push("your Reckoning of the Reach put in the world The Reach");

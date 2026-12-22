@@ -94,13 +94,13 @@ describe("settings", () => {
 		expect(loadSettings(null)).toEqual(defaultData());
 		const data = loadSettings({ folder: "/Assets/Anvil/", properties: { date: ["fc-date", "date"], end: [] }, useToolsFolder: false });
 		expect(data.folder).toBe("Assets/Anvil");
-		expect(data.properties).toEqual({ date: ["fc-date", "date"], end: ["anv-end"], calendar: ["anv-calendar"], repeat: ["anv-repeat"] });
+		expect(data.properties).toEqual({ date: ["fc-date", "date"], end: ["anv-end"], calendar: ["anv-calendar"], repeat: ["anv-repeat"], color: ["anv-color"] });
 		expect(data.useToolsFolder).toBe(false);
 	});
 
 	it("give the first version's property names the anv- prefix, unless they were changed", () => {
 		const old = loadSettings({ dataVersion: 1, properties: { date: ["date"], end: ["end", "fc-end"], calendar: ["calendar"] } });
-		expect(old.properties).toEqual({ date: ["anv-date"], end: ["end", "fc-end"], calendar: ["anv-calendar"], repeat: ["anv-repeat"] });
+		expect(old.properties).toEqual({ date: ["anv-date"], end: ["end", "fc-end"], calendar: ["anv-calendar"], repeat: ["anv-repeat"], color: ["anv-color"] });
 		expect(old.dataVersion).toBe(2);
 		expect(loadSettings({ dataVersion: 2, properties: { date: ["date"] } }).properties.date).toEqual(["date"]);
 	});
@@ -137,7 +137,8 @@ describe("blocks", () => {
 		expect(readBlockSpec("date: 20 July 1969 20:17").date).toBe("20 July 1969 20:17");
 		expect(readBlockSpec("view: decade\ncolour: red\nnonsense").problems).toHaveLength(3);
 		expect(readBlockSpec("view: day\nstyle: Scale")).toMatchObject({ view: "day", style: "scale", problems: [] });
-		expect(readBlockSpec("style: spiral").problems).toHaveLength(1);
+		expect(readBlockSpec("timeline: spiral").problems).toHaveLength(1);
+		expect(readBlockSpec("style: Spiral")).toMatchObject({ savedStyle: "Spiral", style: "list", problems: [] });
 	});
 });
 

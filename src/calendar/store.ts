@@ -5,11 +5,13 @@
 
 import { App, Component, TFile, normalizePath } from "obsidian";
 import { cleanAnvilFolder } from "../kit/folders";
-import { freePath } from "../anvil-folder";
+import { freePath, safeFileName } from "../kit/paths";
+import { ANVIL_SUBFOLDERS } from "../kit/folders";
+import { ensureFolder } from "../kit/vault-files";
 import { Calendar, readCalendar, writeCalendar } from "./model";
 
-/** The Anvil folder's subfolder for calendars. Joins anvil-kit's ANVIL_SUBFOLDERS when another plugin reads them. */
-export const CALENDARS_FOLDER = "Calendars";
+/** The Anvil folder's subfolder for calendars. */
+export const CALENDARS_FOLDER = ANVIL_SUBFOLDERS.calendars;
 
 export const calendarsFolderOf = (anvilFolder: string): string => normalizePath(`${cleanAnvilFolder(anvilFolder)}/${CALENDARS_FOLDER}`);
 
@@ -22,8 +24,7 @@ export interface StoredCalendar {
 
 /** A file name for a calendar's name: characters no file name can hold are dropped. */
 export function calendarFileName(name: string): string {
-	const clean = name.replace(/[\\/:*?"<>|#^[\]]/g, "").replace(/\s+/g, " ").trim();
-	return `${clean || "Calendar"}.json`;
+	return `${safeFileName(name, "Calendar")}.json`;
 }
 
 /**
@@ -146,7 +147,7 @@ export class CalendarStore extends Component {
 	async create(raw: Record<string, unknown>): Promise<string> {
 		const { vault } = this.app;
 		const { calendar } = readCalendar(raw);
-		await this.ensureFolder(this.path);
+		await ensureFolder(this.app, this.path);
 		const path = freePath(normalizePath(`${this.path}/${calendarFileName(calendar.name)}`), (p) => vault.getAbstractFileByPath(p) !== null);
 		await vault.create(path, JSON.stringify(writeCalendar(calendar), null, "\t") + "\n");
 		await this.reload();
@@ -167,14 +168,5 @@ export class CalendarStore extends Component {
 		const file = this.app.vault.getFileByPath(path);
 		if (file instanceof TFile) await this.app.fileManager.trashFile(file);
 		await this.reload();
-	}
-
-	private async ensureFolder(path: string): Promise<void> {
-		const { vault } = this.app;
-		let at = "";
-		for (const part of path.split("/")) {
-			at = at ? `${at}/${part}` : part;
-			if (!vault.getAbstractFileByPath(at)) await vault.createFolder(at);
-		}
 	}
 }

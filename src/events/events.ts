@@ -27,6 +27,8 @@ export interface ChronicleEvent {
 	repeat?: Repeat;
 	/** One time a repeating event falls, after its first: how many years since, for "every year". */
 	years?: number;
+	/** The note's own color for it, over the block's event color. */
+	color?: string;
 	/** A calendar's holiday, not a note: its color, if it has one. */
 	holiday?: { color?: string };
 	/**
@@ -114,6 +116,9 @@ export function readEvent(
 		if ("problem" in read) return problem(`It repeats "${repeatText}", which can't be read: ${read.problem}`);
 		event.repeat = read.repeat;
 	}
+	const color = propertyText(note.frontmatter, properties.color ?? []);
+	// A color CSS can't be broken out of; one that isn't a color just doesn't show.
+	if (color && !/[;{}<>]/.test(color)) event.color = color;
 	return { event };
 }
 

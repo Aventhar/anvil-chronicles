@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanLook, lookNumber, lookVariables, readLookValue, writeLookLines, COMPACT_KEYS, LOOK_FIELDS, LOOK_KEYS, fieldOf, placeOf, placesText } from "../src/views/look";
+import { cleanLook, lookNumber, lookVariables, readLookValue, writeLookLines, COMPACT_KEYS, LOOK_FIELDS, LOOK_KEYS, fieldOf, lookFieldApplies, placeOf, placesText } from "../src/views/look";
 import { readBlockSpec } from "../src/views/spec";
 import { readCalendar } from "../src/calendar/model";
 import { GREGORIAN, REACH } from "../src/calendar/samples";
@@ -120,5 +120,27 @@ describe("what each style field changes", () => {
 		expect(placeOf("timeline", "scale")).toBe("scale");
 		expect(placeOf("timeline", "list")).toBe("list");
 		expect(placeOf("month", "list")).toBe("month");
+	});
+});
+
+describe("a block's frame", () => {
+	it("reads a border's thickness and line, and a frame picture's corners", () => {
+		expect(readLookValue("border-width", "3px")).toEqual({ value: "3" });
+		expect(readLookValue("border-style", "Dashed")).toEqual({ value: "dashed" });
+		expect(readLookValue("frame-slice", "33%")).toEqual({ value: "33%" });
+		expect(readLookValue("frame-slice", "30px")).toEqual({ value: "30" });
+		expect("problem" in readLookValue("frame-slice", "80%")).toBe(true);
+		expect(readLookValue("frame-repeat", "round")).toEqual({ value: "round" });
+	});
+
+	it("shows a frame picture's corners and edges only with a picture, the vault's counting", () => {
+		expect(lookFieldApplies("frame-slice", {})).toBe(false);
+		expect(lookFieldApplies("frame-repeat", {}, { "frame-picture": "Frames/gold.png" })).toBe(true);
+	});
+
+	it("sets the border's variables, and leaves the frame picture to the block", () => {
+		const vars = lookVariables({ "border-color": "red" }, { "border-width": "4", "border-style": "double", "frame-picture": "x.png", "frame-slice": "30" });
+		expect(vars).toMatchObject({ "--ac-border": "red", "--ac-border-width": "4px", "--ac-border-style": "double" });
+		expect(Object.keys(vars).some((k) => k.includes("frame"))).toBe(false);
 	});
 });

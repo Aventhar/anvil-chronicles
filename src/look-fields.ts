@@ -1,18 +1,16 @@
 /**
- * The look's fields, shared by Settings (the vault's look) and a block's style window
- * (its own, over the vault's). Each field left unset follows what's under it: the
- * vault's look for a block, the theme for the vault. Rows are given as name,
- * description and a render, so Settings can list them as definitions and the window
- * draw them as Settings, as Anvil-Landmarks' look fields are.
+ * The style's fields, for the style window and the block editor: the vault's style, a saved style over it,
+ * or a block's own over its saved style and the vault's. Each field left unset follows
+ * what's under it, and the theme under everything. Rows are given as name, description
+ * and a render, as Anvil-Landmarks' style fields are. Fields that change nothing as
+ * things stand (the grid's, with no grid; a picture's, with no picture) aren't given.
  */
 
 import { App, Notice, Setting } from "obsidian";
 import { FontPickerModal, fontLabel } from "./kit/ui/font-picker";
-import { ColorPickerModal, resolveColor } from "./kit/ui/color-picker";
-import { colorReferencesIn } from "./kit/palette";
+import { addColorSwatch, addPictureButton, addResetButton, colorName } from "./kit/ui/fields";
 import type { PaletteStore } from "./kit/palette-store";
-import { PictureFileModal } from "./picture-modal";
-import { LOOK_FIELDS, Look, LookField, placesText, readLookValue } from "./views/look";
+import { LOOK_FIELDS, Look, LookField, lookFieldApplies, placesText, readLookValue } from "./views/look";
 
 export interface LookRow {
 	field: LookField;
@@ -21,12 +19,26 @@ export interface LookRow {
 	render(setting: Setting): void;
 }
 
+/** A style under the one being changed, which its unset fields follow. */
+export interface UnderStyle {
+	/** In "Back to …": "the vault's style", "Parchment". */
+	label: string;
+	/** In "Following …": "the vault's", "Parchment's". */
+	owner: string;
+	look: Look;
+}
+
+/** The styles under one, nearest first, as one style: what its unset fields show. */
+export function mergeUnder(under: readonly UnderStyle[]): Look {
+	return Object.assign({}, ...[...under].reverse().map((u) => u.look)) as Look;
+}
+
 export interface LookFieldsOptions {
 	app: App;
-	/** The look being changed: the vault's, or a block's. */
+	/** The style being changed: the vault's, a saved style, or a block's. */
 	look: Look;
-	/** For a block's look, the vault's, which its unset fields follow; null for the vault's own. */
-	under: Look | null;
+	/** The styles under it, nearest first; none for the vault's own, which follows the theme. */
+	under: readonly UnderStyle[];
 	/** The Import fonts tool's families, offered first in the font picker. */
 	fonts: () => string[];
 	palette: PaletteStore | null;
@@ -36,35 +48,26 @@ export interface LookFieldsOptions {
 	changed: (redraw: boolean) => void;
 }
 
-/** A palette color by its name, anything else as written. */
-function colorName(value: string, palette: PaletteStore | null): string {
-	const refs = colorReferencesIn(value);
-	if (refs.length !== 1 || refs[0].start !== 0 || refs[0].end !== value.length) return value;
-	return palette?.find(refs[0].id)?.name ?? refs[0].fallback ?? value;
-}
+/** Where the palette is kept, for the color picker's hint. */
+const PALETTE_HOME = "Settings → Anvil-Chronicles → Colors";
 
 export function lookRows(options: LookFieldsOptions): LookRow[] {
-	const { look, under, changed } = options;
-	const back = under ? "Back to the vault's" : "Back to the theme's";
+	const { look, changed } = options;
+	const under = options.under.length ? mergeUnder(options.under) : null;
+	const back = options.under.length ? `Back to ${options.under[0].label}` : "Back to the theme's";
 	/** What an unset field follows, in words. */
 	const follows = (field: LookField, words: (value: string) => string): string => {
-		const below = under?.[field.key];
-		return below ? `the vault's, ${words(below)}` : field.theme;
+		const from = options.under.find((u) => u.look[field.key] !== undefined);
+		return from ? `${from.owner}, ${words(from.look[field.key] ?? "")}` : field.theme;
 	};
-	const reset = (setting: Setting, field: LookField): void => {
-		setting.addExtraButton((b) =>
-			b
-				.setIcon("rotate-ccw")
-				.setTooltip(back)
-				.setDisabled(look[field.key] === undefined)
-				.onClick(() => {
-					delete look[field.key];
-					changed(true);
-				})
-		);
-	};
+	/** Every field has one, shown while the field is set. */
+	const reset = (setting: Setting, field: LookField): void =>
+		addResetButton(setting, back, look[field.key] !== undefined, () => {
+			delete look[field.key];
+			changed(true);
+		});
 
-	return LOOK_FIELDS.map((field): LookRow => {
+	return LOOK_FIELDS.filter((field) => lookFieldApplies(field.key, look, under)).map((field): LookRow => {
 		const row = lookRow(field);
 		const where = options.places ? placesText(field) : "";
 		return where ? { ...row, desc: `${where} ${row.desc}` } : row;
@@ -79,22 +82,17 @@ export function lookRows(options: LookFieldsOptions): LookRow[] {
 				name: field.name,
 				desc: `${field.desc} ${value ? `Now ${name(value)}.` : `Following ${follows(field, name)}.`}`,
 				render: (setting) => {
-					const swatch = setting.controlEl.createEl("button", { cls: "ac-swatch", attr: { "aria-label": `Pick ${field.name.toLowerCase()}` } });
-					const shown = value ?? under?.[field.key] ?? "";
-					swatch.style.setProperty("--ac-swatch", shown || "transparent");
-					if (!shown) swatch.addClass("is-unset");
-					swatch.addEventListener("click", (evt) => {
-						evt.preventDefault();
-						new ColorPickerModal(
-							options.app,
-							field.name,
-							shown ? resolveColor(shown, swatch) : null,
-							(picked) => {
-								look[field.key] = picked;
-								changed(true);
-							},
-							{ palette: options.palette }
-						).open();
+					addColorSwatch(setting, {
+						app: options.app,
+						title: field.name,
+						value: value ?? "",
+						unset: under?.[field.key] ?? "transparent",
+						palette: options.palette,
+						paletteHome: PALETTE_HOME,
+						pick: (picked) => {
+							look[field.key] = picked;
+							changed(true);
+						},
 					});
 					reset(setting, field);
 				},
@@ -108,8 +106,9 @@ export function lookRows(options: LookFieldsOptions): LookRow[] {
 				desc: `${field.desc} ${value ? "" : `Following ${follows(field, label)}.`}`.trim(),
 				render: (setting) => {
 					setting.addDropdown((d) => {
-						const below = under?.[field.key];
-						d.addOption("", below ? `The vault's: ${label(below)}` : `Default: ${field.theme}`);
+						const from = options.under.find((u) => u.look[field.key] !== undefined);
+						const owner = from ? from.owner[0].toUpperCase() + from.owner.slice(1) : "";
+						d.addOption("", from ? `${owner}: ${label(from.look[field.key] ?? "")}` : `Default: ${field.theme}`);
 						for (const [v, text] of field.choices ?? []) d.addOption(v, text);
 						d.setValue(value ?? "").onChange((v) => {
 							if (v) look[field.key] = v;
@@ -117,6 +116,7 @@ export function lookRows(options: LookFieldsOptions): LookRow[] {
 							changed(true);
 						});
 					});
+					reset(setting, field);
 				},
 			};
 		}
@@ -128,6 +128,7 @@ export function lookRows(options: LookFieldsOptions): LookRow[] {
 				render: (setting) => {
 					setting.addText((t) => {
 						t.setPlaceholder(under?.[field.key] ?? "Pictures/parchment.jpg").setValue(value ?? "");
+						t.inputEl.setAttr("aria-label", field.name);
 						t.inputEl.addEventListener("blur", () => {
 							const text = t.getValue().trim();
 							if (text === (value ?? "")) return;
@@ -136,17 +137,38 @@ export function lookRows(options: LookFieldsOptions): LookRow[] {
 							changed(true);
 						});
 					});
-					setting.addExtraButton((b) =>
-						b
-							.setIcon("image")
-							.setTooltip("Choose a picture")
-							.onClick(() =>
-								new PictureFileModal(options.app, "A picture for the background", (file) => {
-									look[field.key] = file.path;
-									changed(true);
-								}).open()
-							)
-					);
+					addPictureButton(setting, options.app, (file) => {
+						look[field.key] = file.path;
+						changed(true);
+					});
+					reset(setting, field);
+				},
+			};
+		}
+		if (field.kind === "slice") {
+			return {
+				field,
+				name: field.name,
+				desc: `${field.desc} Empty follows ${follows(field, (v) => v)}.`,
+				render: (setting) => {
+					setting.addText((t) => {
+						t.setPlaceholder(under?.[field.key] ?? field.theme).setValue(value ?? "");
+						t.inputEl.addClass("ac-number");
+						t.inputEl.setAttr("aria-label", field.name);
+						t.inputEl.addEventListener("blur", () => {
+							const text = t.getValue().trim();
+							if (text === (value ?? "")) return;
+							const read = text ? readLookValue(field.key, text) : null;
+							if (read && "problem" in read) {
+								new Notice(read.problem);
+								t.setValue(value ?? "");
+								return;
+							}
+							if (read) look[field.key] = read.value;
+							else delete look[field.key];
+							changed(true);
+						});
+					});
 					reset(setting, field);
 				},
 			};
@@ -159,10 +181,15 @@ export function lookRows(options: LookFieldsOptions): LookRow[] {
 				render: (setting) => {
 					setting.addButton((b) =>
 						b.setButtonText(value ? fontLabel(value) : "Choose…").onClick(() => {
-							new FontPickerModal(options.app, options.fonts, (picked) => {
-								look[field.key] = picked;
-								changed(true);
-							}).open();
+							new FontPickerModal(
+								options.app,
+								options.fonts,
+								(picked) => {
+									look[field.key] = picked;
+									changed(true);
+								},
+								value ?? ""
+							).open();
 						})
 					);
 					reset(setting, field);
@@ -172,25 +199,32 @@ export function lookRows(options: LookFieldsOptions): LookRow[] {
 		return {
 			field,
 			name: field.name,
-			desc: `${field.desc} From ${field.min} to ${field.max}. Empty follows ${follows(field, (v) => (field.kind === "percent" ? v : `${v} pixels`))}.`,
+			desc: `${field.desc} From ${field.min} to ${field.max}. Empty follows ${follows(field, (v) => (field.kind === "size" ? `${v} pixels` : v))}.`,
 			render: (setting) => {
+				// Its reset button shows while it's set: shown or hidden as it's typed, not redrawn, so focus stays.
+				let resetEl: Element | null = null;
+				const set = (): void => {
+					resetEl?.toggleClass("anvil-hidden", look[field.key] === undefined);
+					changed(false);
+				};
 				setting.addText((t) => {
 					t.inputEl.type = "number";
 					t.inputEl.min = String(field.min);
 					t.inputEl.max = String(field.max);
 					t.inputEl.addClass("ac-number");
+					t.inputEl.setAttr("aria-label", field.name);
 					t.setPlaceholder(under?.[field.key] ?? "")
 						.setValue(value ?? "")
 						.onChange((text) => {
 							if (!text.trim()) {
 								delete look[field.key];
-								changed(false);
+								set();
 								return;
 							}
 							const read = readLookValue(field.key, text);
 							if ("problem" in read) return;
 							look[field.key] = read.value;
-							changed(false);
+							set();
 						});
 					t.inputEl.addEventListener("blur", () => {
 						const text = t.getValue().trim();
@@ -201,6 +235,8 @@ export function lookRows(options: LookFieldsOptions): LookRow[] {
 						}
 					});
 				});
+				reset(setting, field);
+				resetEl = setting.controlEl.lastElementChild;
 			},
 		};
 	}

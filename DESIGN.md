@@ -87,6 +87,7 @@ A note says when it happened in properties:
 | `anv-end`      | When it ended, for something that lasted.                |
 | `anv-calendar` | Which calendar, by name. Missing: the default calendar.  |
 | `anv-repeat`   | How it repeats: see "Repeating dates".                   |
+| `anv-color`    | The event's own color, over a block's event color.       |
 
 Every property the suite adds to or reads from notes by default starts with `anv-`, so
 it never meets a vault's own (a plain `date` is common for when a note was written).
@@ -126,8 +127,12 @@ rule must pick a day, or give one with `from`.
   call returns at most 2,000 days.
 
 
-A timeline is a code block, `anvil-chronicles`, whose source picks the notes by folder
-and tag. Two styles:
+## Blocks
+
+A block is a code block, `anvil-chronicles`, whose lines say its view, its calendar,
+which notes (folder and tag) and its style (`src/views/spec.ts`). A timeline is drawn
+one of two ways, `timeline: list` or `timeline: scale` (before 0.6 this was
+`style:`, still read for `list` and `scale`; `style:` now names a saved style):
 
 - **list** (default): events down the page in order, a bar for what lasted.
 - **scale**: across the page, to scale, under an axis whose marks suit the zoom: years
@@ -139,6 +144,102 @@ and tag. Two styles:
 
 Blocks also show a **day**: weekday, moons, and the events it's part of. Day numbers
 in a month or year open the day; a day's or month's title opens the level above.
+
+### Code
+
+`src/views/render.ts` holds `ChronicleBlock`: its state (the view, the day, the zoom,
+what shows, none of it saved), its style layers and frame, and which view to draw.
+Each view is a module of its own, given a `DrawContext` (parts.ts: the calendar, the
+spec, how to move the block, links and the header): `calendar-views.ts` (day, week,
+month, year), `timeline-list.ts`, `timeline-scale.ts` (with its zoom and drag), and
+`block-toolbar.ts` (the view, today and what shows; the editor's pencil and the
+own-tab button). The sidebar's small calendar, a block's own tab (`block-view.ts`) and
+the block editor's preview use the same class. A note's `anv-color` is set on what
+draws its event (`paintEvent`) as `--ac-event` and `--ac-dot-color`.
+
+### The block editor
+
+`src/editor/block-editor.ts`, opened by the pencil: a list (Block, Style, the events
+the block shows), the pane of the one picked, and the block drawn with the editor's
+draft. Decisions:
+
+- **Hosted as Landmarks' scene editor** (`editor-hosts.ts`, setting `editorMode`): a
+  dialog as large as it, guarded by the kit's `guardUnsaved`; or a tab
+  (`anvil-chronicles-editor`), or a tab in a window of its own (the kit's
+  `openFloatingOverFullScreen`, moved there from Layouts and Landmarks when this
+  became its third user; on mobile, a tab). A tab's state is the note and the block's
+  place among its blocks, so it writes the block by that place, finds an open tab
+  rather than opening a second, and survives a restart (without its unsaved changes).
+  A tab can't refuse to close: closed with changes, it hands the plugin a snapshot,
+  and the question comes after; Save runs an editor that's never built on it, Keep
+  editing opens a tab restored from it.
+
+- **One window for the block and its events.** The pencil replaced the toolbar's
+  separate style and settings windows; their fields are shared panes
+  (`block-settings-pane.ts`, `style-pane.ts`), the second also used by the style
+  window for the vault's style and saved styles.
+- **A draft until Save.** Event changes are `EventDraft`s (`editor/draft.ts`, plain
+  code): a note's date properties as text, read with `readEvent` as the note will be,
+  laid over the index's events for the preview (`applyDrafts`). The preview's host is
+  the plugin's, with an `EventSource` giving those events.
+- **Edit hooks, not a second renderer.** `DrawContext.edit` makes links select rather
+  than open; a month's and week's event names drag to other days, a scaled timeline's
+  dots and bars drag (moved by whole days on release) and its bars' ends stretch;
+  double-clicks add events. Repeating events, holidays and those of no note don't drag.
+  All of it is pointer events, with `touch-action: none` on what drags, so a finger
+  drags as a mouse does (HTML drag and drop doesn't work on touch screens). A day's
+  event is dragged as a copy above the block (`.ac-drag-ghost`), since days clip what's
+  in them; the day under the pointer is found with `elementFromPoint` and its
+  `data-day`.
+- **The timeline to scale's layout** is worked out in `scale.ts` (`crossLayout`, plain
+  code): rows (or, when time runs down, columns as wide as their widest name) stack
+  away from the strip of dates on one side of it, or take turns either side in the
+  middle; the strip's line sits on the events' side, or both. Everything in the frame
+  is placed absolutely from it. Down, the frame has a set height, drags vertically, and
+  scrolls sideways when the columns need more room, first showing the strip.
+  Every event is given its row or column, not only those in sight, so the timeline
+  keeps its size as it's moved along and changes only as it's zoomed; a down strip's
+  width only grows, and a spacer keeps its scroll width with no event in sight.
+- **Moon detail** (`moonsWithDetail` in `parts.ts`): a moon pointed at is drawn again,
+  magnified, in a popup above the block, since days clip what's in them. Each moon's
+  own icon size is the calendar's (`Moon.size`).
+- **Keyboard moves**: in the preview, the arrow keys move the focused event (left and
+  right a day, up and down a week of the block's calendar), and with Shift its end.
+  Focus goes back to the event after it's drawn again, and the view follows it.
+- **Moving keeps precision**: a month or a year moves to the month or year the day
+  lands in (`shiftDate`), in the event's own calendar, written as that calendar writes
+  dates. An end can't go before its start.
+- **New events** are made on Save in the block's first folder (else the note's), with
+  its first tag and calendar, so the block shows them. Until then they have stand-in
+  paths in that folder (`.anvil-new-event-N.md`), which keep the folder filter true.
+- **Saving** writes the block's lines first (`writeSpecLines`, `writeLookLines`, only
+  what changed, and only if the block is still as drawn: from the note through
+  `getSectionInfo`, from its own tab by its place among the note's blocks), then each
+  changed note's properties with `processFrontMatter`, under the name the note already
+  uses for each, else the first in settings; empty takes it out. A new name renames
+  the note through `fileManager.renameFile`. A changed event whose date can't be read
+  stops the save, picked out to fix.
+- **Undo** is whole snapshots of the draft, typing in one field within a second being
+  one change; Cmd/Ctrl+Z outside text fields.
+
+### Redrawing
+
+The event index tells its listeners what changed: every note read again (a calendar
+or the property names changed), or the events of the notes that changed, as they were
+and as they are. A note read the same as before (its body typed in) changes nothing.
+A block draws again only when a changed event is one it shows or might
+(`src/views/redraw.ts`): in its folders and tags, in its calendar or another of its
+world it shows, and, for a day, week, month or year, on the days it shows, unless it
+repeats. The settings tab draws again only when it's open and what "Notes with dates"
+says has changed.
+
+### Own tab
+
+`block-view.ts` shows a block in a tab (`anvil-chronicles-block`), as Landmarks shows a
+scene: its state is the note and the block's place among the note's blocks
+(`fences.ts`), so it survives a restart, follows a rename, and draws again only when
+the block's own lines change. Its pencil opens the block editor, which writes the
+block by that place.
 
 ## Worlds
 
@@ -162,22 +263,53 @@ Day, week, month and year show a span of days; timelines show every event.
   and festival days after its last day (those between two weeks go with the earlier).
   So pages tile the year with no gaps. A calendar without weeks pages by seven days.
 
-## Looks
+## Styles
 
-A block's look is a set of keys (`src/views/look.ts`), each written as a line in the
-block and set for the vault in settings; a block's own win, and what neither sets
-falls back to the theme in styles.css. Each key becomes CSS variables on the block:
+A block's style is a set of keys (`src/views/look.ts`), each written as a line in the
+block and set for the vault in settings. It's laid in layers: the vault's style, then
+the saved style the block names with `style:`, then its own lines; what none sets falls
+back to the theme in styles.css. Each key becomes CSS variables on the block:
 its own `--ac-*`, or one of the kit's tokens that every rule already reads
 (`--anvil-muted`, `--anvil-panel`, `--anvil-radius-s/m`, the `--anvil-text-*` sizes
 from `text-size`), so styling needs no rule written twice. Row height is read in
 code, for the scaled timeline's layout. Values are checked: sizes in range, colors and
 fonts with nothing that could leave the declaration.
 
-The paintbrush on a block opens its style window (`look-modal.ts`, the fields shared
-with Settings in `look-fields.ts`, after Landmarks' look fields). The block previews
-each change; Save rewrites the block's lines through `getSectionInfo`, only if the
-block is still where and as it was drawn, keeping its other lines. The sidebar's
-small calendar takes the vault's colors only.
+A block's own style is changed in the block editor's Style pane (`style-pane.ts`, its
+fields in `look-fields.ts`, after Landmarks' look fields, with the kit's swatch,
+picture and reset buttons); Settings → Blocks → Block style opens the style window
+(`look-modal.ts`) with the same pane on the vault's style, every block previewing it. Fields that change nothing as things stand (the
+grid's without a grid, a picture's without a picture: `lookFieldApplies`) are
+hidden. Each field says what it follows when unset, naming the layer it comes from. The block previews each change; Save rewrites the block's lines through
+`getSectionInfo`, only if the block is still where and as it was drawn, keeping its
+other lines, with the kit's `processNote`, so typing not yet saved in an open note is
+kept. The sidebar's small calendar takes the vault's colors only.
+
+**Saved styles** (`src/saved-styles.ts`) are `{ name, look }` in settings' `styles`,
+named by blocks, so a name never changes once made (Duplicate makes another name);
+`list` and `scale` are refused, as old `style:` lines mean the timeline's drawing by
+them. The block editor's Style picks one and saves what it shows as a new one; settings
+list them with Edit (the style window, blocks that follow it previewing), Duplicate,
+Export and Delete, and export and import them all through the kit exchange
+(`anvil-chronicles/saved-styles`, "(imported)" names on a clash, the same skipped).
+Deleting one leaves blocks naming it to say so and follow the vault's style.
+
+**Kinds of key.** Most keys are one CSS variable. Some set several (`heading-case`,
+`dot-shape`, `shadow`, and fills that want room inside, such as `card-background`,
+which also set a padding variable); `moons`, `timeline-layout` and `date-place` are
+classes on the block (`lookClasses`, `ac-<key>-<value>`), as is `has-cell-gap` for
+spaced days, whose borders change model; `events-per-day` is a count the month view
+reads. The alternating timeline is CSS alone: odd events to the left of a centered
+line, even to the right.
+
+**Frame**: a border (color, thickness, line; any one set draws it, the rest from the
+theme, as Landmarks' Box), corners, padding, and a frame picture drawn with the kit's
+`pictureFrameCss`, set on the block as border-image: as wide as the border's thickness
+when set, else the kit's 24 pixels in an invisible border.
+
+**Printing**: `.print` rules hide the toolbar, the header's arrows and Today, and the
+scaled timeline's hint, and draw nothing with a shadow (Landmarks' rule: a PDF prints
+it as a gray box): today's ring is an outline, a border a real border.
 
 ## The Anvil sidebar
 
@@ -202,10 +334,22 @@ Reach (the world of Anvil-Landmarks' Ashen Reach sample: Port Halloway, Lantern 
 and a guide note with every kind of block. Text only and small, so they're built into
 main.js (scripts/example-files.mjs, esbuild `define`) rather than downloaded as
 Landmarks' pictures are: installing works offline and needs no public repository.
-Installed from Settings into `<Anvil>/Samples/Chronicles` or a folder chosen; the
+Installed from Settings into `<Anvil>/Samples/Anvil-Chronicles Examples` or a folder
+chosen (both it and the older `Samples/Chronicles` move with the Anvil folder); the
 blocks' `folder:` lines are pointed at it; existing files are kept; the Reckoning of
 the Reach is added when the vault has no calendar of that name. Tests check that every
 sample date reads and every block is valid.
+
+## For other Anvil plugins
+
+Anvil-Chronicles publishes an API through the suite's registry (`src/api.ts`, typed by
+anvil-kit's `contracts/chronicles.ts`, version 1): the vault's calendars by name, the
+default one, a date read from text in a calendar (`parseDate`, giving its day number,
+precision and the date in the calendar's own words), a day written in a calendar's
+words (`formatDay`), today in a calendar, and a callback when calendars or the default
+change. Days are counted from a calendar's first day, so another plugin can compare
+them and add days to them (travel times in Anvil-Landmarks, dates in Anvil-Layouts'
+fill-in form) without knowing how the calendar is built.
 
 ## Not yet
 

@@ -5,9 +5,18 @@
  */
 
 import { DEFAULT_ANVIL_FOLDER, cleanAnvilFolder } from "./kit/folders";
+import { SUITE_PREFIX, prefixProblem } from "./kit/properties";
 import { Look, cleanLook } from "./views/look";
+import { SavedStyle, cleanSavedStyles } from "./saved-styles";
+
+export { SUITE_PREFIX, prefixProblem };
 
 export const DATA_VERSION = 2;
+
+/** Where the block editor opens, as Anvil-Landmarks' scene editor. */
+export type EditorMode = "modal" | "window" | "tab";
+
+const EDITOR_MODES: EditorMode[] = ["modal", "window", "tab"];
 
 /** The properties a note gives its dates in. Each is a list: the first found is used. */
 export interface PropertyNames {
@@ -16,6 +25,8 @@ export interface PropertyNames {
 	calendar: string[];
 	/** How a note's event repeats: "every year" for a birthday. */
 	repeat: string[];
+	/** The color of a note's event, over the block's event color. */
+	color: string[];
 }
 
 export interface ChroniclesData {
@@ -31,22 +42,18 @@ export interface ChroniclesData {
 	propertyPrefix: string;
 	/** Where every block's toolbar sits. */
 	toolbar: "above" | "below";
-	/** How every block looks, unless it says otherwise. Empty: the theme's look. */
+	/** Where the block editor opens: a dialog, a window of its own, or a tab. */
+	editorMode: EditorMode;
+	/** How every block looks, unless it says otherwise. Empty: the theme's. */
 	look: Look;
+	/** Named styles a block picks with `style: Name`, over the style of every block. */
+	styles: SavedStyle[];
 }
-
-/** The prefix the suite starts every property it owns with, so they never meet a vault's ordinary ones. */
-export const SUITE_PREFIX = "anv-";
 
 /** Each property's name after the prefix. */
-export const PROPERTY_ENDS: Record<keyof PropertyNames, string> = { date: "date", end: "end", calendar: "calendar", repeat: "repeat" };
+export const PROPERTY_ENDS: Record<keyof PropertyNames, string> = { date: "date", end: "end", calendar: "calendar", repeat: "repeat", color: "color" };
 
-export const DEFAULT_PROPERTIES: PropertyNames = { date: ["anv-date"], end: ["anv-end"], calendar: ["anv-calendar"], repeat: ["anv-repeat"] };
-
-/** Why text can't start every property's name, or null when it can. Blank is allowed. */
-export function prefixProblem(prefix: string): string | null {
-	return /[:#[\]{},"'\s]/.test(prefix) || prefix.startsWith("-") ? `"${prefix}" can't start a property name.` : null;
-}
+export const DEFAULT_PROPERTIES: PropertyNames = { date: ["anv-date"], end: ["anv-end"], calendar: ["anv-calendar"], repeat: ["anv-repeat"], color: ["anv-color"] };
 
 /**
  * Changes the prefix. A property whose first name is the old prefix's takes the new
@@ -68,7 +75,7 @@ export function setPropertyPrefix(data: ChroniclesData, given: string): string |
 }
 
 /** Version 1's defaults, before the anv- prefix: still these, they become the new ones. */
-const FIRST_DEFAULTS: Omit<PropertyNames, "repeat"> = { date: ["date"], end: ["end"], calendar: ["calendar"] };
+const FIRST_DEFAULTS: Omit<PropertyNames, "repeat" | "color"> = { date: ["date"], end: ["end"], calendar: ["calendar"] };
 
 export function defaultData(): ChroniclesData {
 	return {
@@ -79,7 +86,9 @@ export function defaultData(): ChroniclesData {
 		properties: structuredClone(DEFAULT_PROPERTIES),
 		propertyPrefix: SUITE_PREFIX,
 		toolbar: "above",
+		editorMode: "modal",
 		look: {},
+		styles: [],
 	};
 }
 
@@ -98,7 +107,10 @@ const names = (value: unknown, fallback: string[]): string[] => {
 	return list.length ? list : [...fallback];
 };
 
-/** Settings as saved, over the defaults. Anything unreadable gets its default. */
+/**
+ * Settings as saved, over the defaults. Anything unreadable gets its default; keys this
+ * version doesn't know, saved by a newer one, are kept, since this is what's written back.
+ */
 export function loadSettings(saved: unknown): ChroniclesData {
 	const data = defaultData();
 	if (typeof saved !== "object" || saved === null) return data;
@@ -112,10 +124,17 @@ export function loadSettings(saved: unknown): ChroniclesData {
 		end: names(props.end, DEFAULT_PROPERTIES.end),
 		calendar: names(props.calendar, DEFAULT_PROPERTIES.calendar),
 		repeat: names(props.repeat, DEFAULT_PROPERTIES.repeat),
+		color: names(props.color, DEFAULT_PROPERTIES.color),
 	};
-	if (typeof s.propertyPrefix === "string" && !prefixProblem(s.propertyPrefix)) data.propertyPrefix = s.propertyPrefix;
+	if (typeof s.propertyPrefix === "string" && !prefixProblem(s.propertyPrefix)) {
+		data.propertyPrefix = s.propertyPrefix;
+		// A property added since the prefix was changed takes the prefix too.
+		if (props.color === undefined) data.properties.color = [`${data.propertyPrefix}color`];
+	}
 	if (s.toolbar === "above" || s.toolbar === "below") data.toolbar = s.toolbar;
+	if (EDITOR_MODES.includes(s.editorMode as EditorMode)) data.editorMode = s.editorMode as EditorMode;
 	data.look = cleanLook(s.look);
+	data.styles = cleanSavedStyles(s.styles);
 	const saidVersion = typeof s.dataVersion === "number" ? s.dataVersion : DATA_VERSION;
 	if (saidVersion < 2) {
 		for (const key of ["date", "end", "calendar"] as const) {
@@ -123,5 +142,5 @@ export function loadSettings(saved: unknown): ChroniclesData {
 		}
 	}
 	data.dataVersion = Math.max(typeof s.dataVersion === "number" ? s.dataVersion : DATA_VERSION, DATA_VERSION);
-	return data;
+	return Object.assign({}, saved, data);
 }

@@ -29,7 +29,7 @@ export class ConvertModal extends Modal {
 
 	onOpen(): void {
 		this.modalEl.addClass("anvil-chronicles-modal", "ac-convert-modal");
-		this.titleEl.setText("Convert a date");
+		this.titleEl.setText("Convert date");
 		const el = this.contentEl;
 		const linked = this.calendars.filter((c) => c.world && this.calendars.some((o) => o !== c && sameWorld(o, c)));
 		if (!linked.length) {
@@ -53,7 +53,7 @@ export class ConvertModal extends Modal {
 				this.show();
 			});
 			t.inputEl.addClass("ac-convert-input");
-			window.setTimeout(() => t.inputEl.focus(), 0);
+			this.modalEl.win.setTimeout(() => t.inputEl.focus(), 0);
 		});
 		this.resultsEl = el.createDiv({ cls: "ac-convert-results" });
 		this.show();

@@ -146,3 +146,65 @@ export function packRows<T>(items: Array<{ item: T; left: number; right: number 
 	}
 	return { placed, rows: ends.length };
 }
+
+/** Where the date strip sits across a scaled timeline: before its events, among them, or after. */
+export type AxisPlace = "start" | "middle" | "end";
+
+/** A scaled timeline laid out across its length: its rows (or columns), strip and lines. */
+export interface CrossLayout {
+	/** Each row's (or column's) offset from the timeline's top (or left), and whether it's before the strip. */
+	lanes: Array<{ offset: number; before: boolean }>;
+	/** Where the strip of dates begins. */
+	strip: number;
+	/** Where each line along the strip begins: one, or one each side of it in the middle. */
+	lines: number[];
+	/** How far across it all reaches. */
+	total: number;
+}
+
+/**
+ * Lays a scaled timeline out across: the strip of dates with its line, and the rows of
+ * events (columns, when time runs down), each `sizes[i]` across. At the start, every
+ * row comes after the strip; at the end, before it; in the middle, they take turns,
+ * the first after, each side stacking away from the strip. `gap` is the room between
+ * the strip's line and the nearest row, and after the last row; `stripGap`, between
+ * the line and the strip.
+ */
+export function crossLayout(sizes: number[], place: AxisPlace, strip: number, line: number, gap: number, stripGap = 0): CrossLayout {
+	const before = sizes.map((_, i) => place === "end" || (place === "middle" && i % 2 === 1));
+	const sum = (pick: boolean): number => sizes.reduce((total, size, i) => (before[i] === pick ? total + size : total), 0);
+	const beforeTotal = sum(true);
+	const afterTotal = sum(false);
+	let at = 0;
+	// Room at the outer edge, and between the rows and the strip's line, on each side with rows.
+	if (beforeTotal > 0) at += gap;
+	const beforeEnd = at + beforeTotal;
+	at = beforeEnd + (beforeTotal > 0 ? gap : 0);
+	const lines: number[] = [];
+	if (place !== "start") {
+		lines.push(at);
+		at += line + stripGap;
+	}
+	const stripAt = at;
+	at += strip;
+	if (place !== "end") {
+		at += stripGap;
+		lines.push(at);
+		at += line;
+	}
+	if (afterTotal > 0) at += gap;
+	let after = at;
+	const total = at + afterTotal + (afterTotal > 0 ? gap : 0);
+	// Each side stacks away from the strip.
+	let toward = beforeEnd;
+	const lanes = sizes.map((size, i) => {
+		if (before[i]) {
+			toward -= size;
+			return { offset: toward, before: true };
+		}
+		const offset = after;
+		after += size;
+		return { offset, before: false };
+	});
+	return { lanes, strip: stripAt, lines, total };
+}

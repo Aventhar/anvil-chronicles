@@ -8,12 +8,13 @@
 import { App, Component, Keymap, TFile } from "obsidian";
 import { SIDEBAR_ORDER, SidebarNote, SidebarSection } from "./kit/sidebar";
 import type { StoredCalendar } from "./calendar/store";
+import type { EventIndex } from "./events/index";
 import { formatDate, formatRange, todayIn } from "./calendar/dates";
 import { yearStart } from "./calendar/reckon";
 import { ChronicleEvent, byTime, convertEvent, whenIn, worldEvents } from "./events/events";
 import { sameWorld, shiftBetween } from "./calendar/world";
 import { lengthInWords } from "./views/layout";
-import { BlockSpec, BlockView } from "./views/spec";
+import { BlockView, emptySpec } from "./views/spec";
 import { ChronicleBlock, HOVER_SOURCE, ViewHost } from "./views/render";
 
 export const SECTION_ID = "anvil-chronicles.date";
@@ -23,6 +24,8 @@ const AROUND = 2;
 
 /** What the section needs from the plugin, besides what a block does. */
 export interface ChroniclesSectionHost extends ViewHost {
+	/** Every event in the vault, with each note's own and its problem. */
+	events: EventIndex;
 	/** The calendar a note names, by name; the default without one. */
 	calendarNamed(name: string): StoredCalendar | null;
 }
@@ -35,8 +38,8 @@ export function chroniclesSection(host: ChroniclesSectionHost): SidebarSection {
 		plugin: "anvil-chronicles",
 		title: "Chronicles",
 		// The note's own, but after the scene and layout it's shown in.
-		order: SIDEBAR_ORDER.note - 5,
-		open(el) {
+		order: SIDEBAR_ORDER.chronicles,
+		open(el, panel) {
 			el.addClass("ac-side");
 			const life = new Component();
 			life.load();
@@ -64,21 +67,7 @@ export function chroniclesSection(host: ChroniclesSectionHost): SidebarSection {
 				calendarEl.empty();
 				if (!stored) return;
 				const calendar = stored.calendar;
-				const spec: BlockSpec = {
-					view: chosenView,
-					style: "list",
-					calendar: calendar.name,
-					date: "",
-					folders: [],
-					tags: [],
-					from: "",
-					to: "",
-					title: "",
-					holidays: true,
-					others: true,
-					look: {},
-					problems: [],
-				};
+				const spec = { ...emptySpec(), view: chosenView, calendar: calendar.name };
 				block = new ChronicleBlock(calendarEl.createDiv(), host, spec, file?.path ?? "", {
 					compact: true,
 					switcher: true,
@@ -96,6 +85,8 @@ export function chroniclesSection(host: ChroniclesSectionHost): SidebarSection {
 			const stopCalendars = host.calendars.onChange(() => {
 				drawnFor = "";
 				draw();
+				// Calendars read after the panel first asked (at startup, or a reload): ask again.
+				panel.refresh();
 			});
 			return {
 				shows: () => host.calendars.all().length > 0,

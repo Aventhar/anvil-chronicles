@@ -308,6 +308,7 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .anvil-sidebar-section {
+	position: relative;
 	border-top: 1px solid var(--anvil-border);
 	padding-top: var(--anvil-space-3);
 	margin-bottom: var(--anvil-space-4);
@@ -348,10 +349,6 @@ button.anvil-color-swatch:focus-visible {
 }
 
 /* Dragging a section by its heading: where it will go, a line above or below another. */
-.anvil-sidebar-section {
-	position: relative;
-}
-
 .anvil-sidebar-section.is-dragging {
 	opacity: 0.5;
 }
@@ -422,6 +419,205 @@ button.anvil-color-swatch:focus-visible {
 .anvil-reorder-item.is-drop-after {
 	box-shadow: inset -2px 0 0 var(--interactive-accent);
 }
+
+/* ------------------------------------------------------------ shared parts -- */
+
+/* Hidden until it's needed: a reset button with nothing to reset, a problem line with no problem. */
+.anvil-hidden {
+	display: none;
+}
+
+/* Settings (src/ui/settings.ts): each group a bordered card. */
+.setting-group.anvil-settings-card .setting-items,
+.setting-group.anvil-settings-card-joined .setting-items,
+.setting-group.anvil-settings-card-continued .setting-items {
+	border: 1px solid var(--anvil-border);
+}
+
+.setting-group.anvil-settings-card + .setting-group.anvil-settings-card,
+.setting-group.anvil-settings-card + .setting-group.anvil-settings-card-joined,
+.setting-group.anvil-settings-card-continued + .setting-group.anvil-settings-card,
+.setting-group.anvil-settings-card-continued + .setting-group.anvil-settings-card-joined {
+	margin-top: var(--anvil-space-7);
+}
+
+/*
+ * A group continuing the one above joins it as one card: no gap, square corners where
+ * they meet, one border line between. The card above is marked as joined when the
+ * settings are described, since the review discourages selectors that look ahead.
+ */
+.setting-group.anvil-settings-card-joined + .setting-group.anvil-settings-card-continued {
+	margin-top: 0;
+}
+
+.setting-group.anvil-settings-card-joined .setting-items {
+	border-bottom-width: 0;
+	border-bottom-left-radius: 0;
+	border-bottom-right-radius: 0;
+	margin-bottom: 0;
+	padding-bottom: 0;
+}
+
+.setting-group.anvil-settings-card-continued .setting-items {
+	border-top-left-radius: 0;
+	border-top-right-radius: 0;
+	margin-top: 0;
+}
+
+/* A setting that can't be used now, such as following Anvil-Tools while it's off. */
+.anvil-setting-unavailable .setting-item-name {
+	color: var(--anvil-faint);
+}
+
+/* A setting whose description says what's wrong with it. */
+.anvil-setting-problem .setting-item-description {
+	color: var(--anvil-error);
+}
+
+/* Why what was typed can't be taken (src/ui/fields.ts, src/ui/pickers.ts). */
+.anvil-field-problem {
+	margin-top: var(--anvil-space-2);
+	color: var(--anvil-error);
+	font-size: var(--anvil-text-small);
+}
+
+/* "Desktop only", before the name of a setting for what can't work on mobile. */
+.anvil-desktop-only {
+	display: inline-block;
+	margin-inline-end: var(--anvil-space-2);
+	padding: 0 var(--anvil-space-2);
+	border-radius: var(--anvil-radius-s);
+	background-color: var(--anvil-hover);
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-smaller);
+	font-weight: var(--font-semibold);
+	vertical-align: middle;
+}
+
+/* A color field's swatch (src/ui/fields.ts), on a checkerboard so a see-through color reads as see-through. */
+button.anvil-swatch {
+	flex: 0 0 auto;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--anvil-border);
+	border-radius: var(--anvil-radius-s);
+	box-shadow: none;
+	cursor: pointer;
+	background-color: transparent;
+	background-image:
+		linear-gradient(45deg, var(--anvil-border) 25%, transparent 25%),
+		linear-gradient(-45deg, var(--anvil-border) 25%, transparent 25%),
+		linear-gradient(45deg, transparent 75%, var(--anvil-border) 75%),
+		linear-gradient(-45deg, transparent 75%, var(--anvil-border) 75%);
+	background-size: 10px 10px;
+	background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+}
+
+button.anvil-swatch:hover,
+button.anvil-swatch:focus-visible {
+	border-color: var(--anvil-accent);
+}
+
+/* Unset: what it falls back to, under a dashed edge. */
+button.anvil-swatch.is-unset {
+	border-style: dashed;
+}
+
+.anvil-swatch-fill {
+	width: 100%;
+	height: 100%;
+}
+
+/* Per-field help (src/ui/fields.ts): a quiet "?" beside the field name, lit on hover. */
+.anvil-help-icon {
+	display: inline-flex;
+	margin-inline-start: var(--anvil-space-3);
+	color: var(--anvil-faint);
+	cursor: help;
+	vertical-align: middle;
+}
+
+.anvil-help-icon:hover,
+.anvil-help-icon:focus-visible {
+	color: var(--text-accent);
+}
+
+.anvil-help-icon .svg-icon {
+	width: var(--icon-s);
+	height: var(--icon-s);
+}
+
+/* An editor's descriptions, moved into the "?" beside each name (descriptionsAsHelp). */
+.anvil-desc-hinted > .setting-item-info > .setting-item-description {
+	display: none;
+}
+
+.anvil-help-css {
+	font-family: var(--font-monospace);
+	font-size: var(--anvil-text-smaller);
+	color: var(--anvil-faint);
+}
+
+.anvil-help-detail,
+.anvil-help-note {
+	color: var(--anvil-muted);
+}
+
+.anvil-help-examples-title {
+	margin-bottom: var(--anvil-space-2);
+	font-size: var(--anvil-text-small);
+	text-transform: uppercase;
+	letter-spacing: 1px;
+	color: var(--anvil-faint);
+}
+
+.anvil-help-examples {
+	margin: 0;
+	padding-inline-start: 19px;
+}
+
+.anvil-help-examples li {
+	margin: var(--anvil-space-2) 0;
+}
+
+/* A viewer's toolbar button (src/ui/toolbar.ts): an icon, words beside it when it shows a choice. */
+.anvil-tool {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--anvil-space-1);
+}
+
+.anvil-tool.has-text {
+	width: auto;
+	padding-inline: var(--anvil-space-2);
+	color: inherit;
+	font-size: var(--anvil-text-small);
+}
+
+.anvil-tool.is-active {
+	background-color: var(--anvil-hover);
+	color: var(--text-accent);
+}
+
+.anvil-tool-icon {
+	display: inline-flex;
+}
+
+/* PDF exports: a viewer's toolbar buttons are for the screen only. */
+.print .anvil-tool {
+	display: none;
+}
+
+/* Touch screens have no hover: what's shown on hover elsewhere shows always, and targets are a finger wide. */
+@media (hover: none) {
+	.anvil-tool,
+	button.anvil-swatch {
+		min-width: 36px;
+		min-height: 36px;
+	}
+}
 /* anvil-kit:tokens:end */
 
 /* ------------------------------------------------------------------ blocks -- */
@@ -434,13 +630,14 @@ button.anvil-color-swatch:focus-visible {
 .anvil-chronicles {
 	--ac-line: var(--anvil-border);
 	--ac-grid: var(--anvil-border);
-	--ac-today: var(--interactive-accent);
+	--ac-today: var(--anvil-accent);
 	--ac-event: var(--text-accent);
 	position: relative;
 	margin-block: var(--anvil-space-4);
 	color: var(--ac-text, inherit);
 	font-family: var(--ac-font, inherit);
 	font-size: var(--anvil-text-small);
+	box-shadow: var(--ac-shadow, none);
 }
 
 /*
@@ -482,21 +679,26 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .anvil-chronicles .ac-stage.has-pattern::after {
-	background-color: var(--ac-pattern-color, var(--text-faint));
+	background-color: var(--ac-pattern-color, var(--anvil-faint));
 	mask-image: var(--ac-pattern);
 	mask-repeat: repeat;
 	mask-size: var(--ac-pattern-size);
 	opacity: var(--ac-pattern-opacity, 0.3);
 }
 
-/* A border or padding of its own: room inside its edge. */
+/*
+ * A frame of its own: a border, a frame picture or padding, with room inside its edge.
+ * A frame picture is drawn as the suite draws them (kit pictureFrameCss), set on the
+ * block itself as border-image.
+ */
 .anvil-chronicles.has-frame {
 	padding: var(--ac-padding, var(--anvil-space-5));
 	border-radius: var(--anvil-radius-m);
 }
 
+/* Its color, thickness and line, each following the theme until set. A real border, so it prints. */
 .anvil-chronicles.has-border {
-	box-shadow: inset 0 0 0 1px var(--ac-border);
+	border: var(--ac-border-width, 1px) var(--ac-border-style, solid) var(--ac-border, var(--anvil-border));
 }
 
 /*
@@ -509,6 +711,9 @@ button.anvil-color-swatch:focus-visible {
 	align-items: center;
 	gap: var(--anvil-space-2) var(--anvil-space-4);
 	margin-bottom: var(--anvil-space-4);
+	padding: var(--ac-strip-pad, 0);
+	border-radius: var(--anvil-radius-m);
+	background-color: var(--ac-strip, transparent);
 }
 
 .anvil-chronicles.ac-strip-below > .ac-strip {
@@ -522,23 +727,6 @@ button.anvil-color-swatch:focus-visible {
 	align-items: center;
 	gap: var(--anvil-space-1);
 	margin-inline-start: auto;
-}
-
-.anvil-chronicles .ac-tool {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--anvil-space-1);
-}
-
-.anvil-chronicles .ac-tool.has-text {
-	width: auto;
-	padding-inline: var(--anvil-space-2);
-	color: inherit;
-	font-size: var(--anvil-text-small);
-}
-
-.anvil-chronicles .ac-tool-icon {
-	display: inline-flex;
 }
 
 /*
@@ -556,8 +744,17 @@ button.anvil-color-swatch:focus-visible {
 
 .anvil-chronicles .ac-block-title {
 	color: var(--ac-heading, inherit);
-	font-size: var(--anvil-text-medium);
+	font-size: var(--ac-heading-size, var(--anvil-text-medium));
 	font-weight: var(--font-semibold);
+}
+
+/* Titles: the block's, the month's or year's at its top, a year's month names. */
+.anvil-chronicles .ac-block-title,
+.anvil-chronicles .ac-title,
+.anvil-chronicles .ac-mini-title {
+	font-family: var(--ac-heading-font, inherit);
+	font-variant-caps: var(--ac-heading-variant, normal);
+	text-transform: var(--ac-heading-transform, none);
 }
 
 .anvil-chronicles .ac-empty {
@@ -585,7 +782,7 @@ button.anvil-color-swatch:focus-visible {
 	flex: 1;
 	color: var(--ac-heading, inherit);
 	text-align: center;
-	font-size: var(--anvil-text-medium);
+	font-size: var(--ac-heading-size, var(--anvil-text-medium));
 	font-weight: var(--font-semibold);
 }
 
@@ -608,6 +805,7 @@ button.anvil-color-swatch:focus-visible {
 /* Links to events' notes. */
 .anvil-chronicles .ac-link {
 	color: var(--ac-event);
+	font-weight: var(--ac-event-weight, inherit);
 	text-decoration: none;
 }
 
@@ -636,16 +834,17 @@ button.anvil-color-swatch:focus-visible {
 .anvil-chronicles .ac-grid {
 	display: grid;
 	grid-template-columns: repeat(var(--ac-columns, 7), minmax(0, 1fr));
-	border-top: 1px solid var(--ac-grid);
-	border-left: 1px solid var(--ac-grid);
+	gap: var(--ac-cell-gap, 0);
+	border-top: var(--ac-grid-width, 1px) solid var(--ac-grid);
+	border-left: var(--ac-grid-width, 1px) solid var(--ac-grid);
 }
 
 .anvil-chronicles .ac-weekday {
 	padding: var(--anvil-space-2);
-	border-right: 1px solid var(--ac-grid);
-	border-bottom: 1px solid var(--ac-grid);
+	border-right: var(--ac-grid-width, 1px) solid var(--ac-grid);
+	border-bottom: var(--ac-grid-width, 1px) solid var(--ac-grid);
 	background-color: var(--anvil-panel);
-	color: var(--anvil-muted);
+	color: var(--ac-weekday, var(--anvil-muted));
 	font-size: var(--anvil-text-smaller);
 	text-align: center;
 }
@@ -654,9 +853,24 @@ button.anvil-color-swatch:focus-visible {
 	min-height: var(--ac-cell-height, 5.5em);
 	background-color: var(--ac-cell, transparent);
 	padding: var(--anvil-space-2);
-	border-right: 1px solid var(--ac-grid);
-	border-bottom: 1px solid var(--ac-grid);
+	border-right: var(--ac-grid-width, 1px) solid var(--ac-grid);
+	border-bottom: var(--ac-grid-width, 1px) solid var(--ac-grid);
 	overflow: hidden;
+}
+
+/* Days with room between them: each a tile, with its own border all round. */
+.anvil-chronicles.has-cell-gap .ac-grid {
+	border: none;
+}
+
+.anvil-chronicles.has-cell-gap .ac-day {
+	border: var(--ac-grid-width, 1px) solid var(--ac-grid);
+	border-radius: var(--anvil-radius-s);
+}
+
+.anvil-chronicles.has-cell-gap .ac-weekday {
+	border: none;
+	border-radius: var(--anvil-radius-s);
 }
 
 .anvil-chronicles .ac-day.is-outside {
@@ -681,7 +895,13 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .anvil-chronicles .ac-day.is-today {
+	background-color: var(--ac-today-back, var(--ac-cell, transparent));
 	box-shadow: inset 0 0 0 2px var(--ac-today);
+}
+
+.anvil-chronicles.ac-moons-hide .ac-moons,
+.anvil-chronicles.ac-moons-hide .ac-day-moons {
+	display: none;
 }
 
 .anvil-chronicles .ac-moons {
@@ -694,37 +914,103 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .anvil-chronicles .ac-moon-dark {
-	fill: var(--background-modifier-border);
-	stroke: var(--text-faint);
+	fill: var(--anvil-border);
+	stroke: var(--anvil-faint);
 	stroke-width: 0.5;
 }
 
 .anvil-chronicles .ac-moon-lit {
-	fill: var(--text-muted);
+	fill: var(--anvil-muted);
+}
+
+/* A moon with its phase written beside it: the day's moons stack at its right. */
+.anvil-chronicles .ac-moons.has-names {
+	flex-direction: column;
+	align-items: flex-end;
+}
+
+.anvil-chronicles .ac-moon-item {
+	display: inline-flex;
+	gap: var(--anvil-space-1);
+	align-items: center;
+}
+
+.anvil-chronicles .ac-moon-name {
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-smaller);
+	line-height: 1.1;
+	white-space: nowrap;
+}
+
+/* A moon pointed at, magnified above the block, with its phase in words. */
+.anvil-chronicles .ac-moon-zoom {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: var(--layer-popover);
+	display: flex;
+	gap: var(--anvil-space-3);
+	align-items: center;
+	padding: var(--anvil-space-2);
+	translate: var(--ac-zoom-x, 0) var(--ac-zoom-y, 0);
+	border: 1px solid var(--anvil-border);
+	border-radius: var(--anvil-radius-m);
+	background-color: var(--background-primary);
+	box-shadow: var(--shadow-s);
+	pointer-events: none;
+}
+
+.anvil-chronicles .ac-moon-zoom-text {
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-small);
+	white-space: nowrap;
+}
+
+.anvil-chronicles .ac-moon-zoom-name {
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
 }
 
 .anvil-chronicles .ac-day-events {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ac-chip-gap, 0);
 	margin: var(--anvil-space-2) 0 0;
 	padding: 0;
 	list-style: none;
 }
 
 .anvil-chronicles .ac-day-events li {
+	padding: var(--ac-chip-pad, 0);
+	border-radius: var(--anvil-radius-s);
+	background-color: var(--ac-chip, transparent);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	line-height: 1.4;
 }
 
-/* A day inside an event that lasts: a bar at its edge. */
+/* A day inside an event that lasts: a bar at its edge, kept straight however round the corners are. */
 .anvil-chronicles .ac-day-events li.is-span {
 	padding-inline-start: var(--anvil-space-2);
 	border-inline-start: 2px solid var(--ac-event);
+	border-start-start-radius: 0;
+	border-end-start-radius: 0;
 }
 
-.anvil-chronicles .ac-more {
+/* "+ 2 more": a button opening the day, which lists them all. */
+.anvil-chronicles button.ac-more {
+	height: auto;
+	padding: 0;
+	background: none;
+	box-shadow: none;
 	color: var(--anvil-muted);
 	font-size: var(--anvil-text-smaller);
+	cursor: pointer;
+}
+
+.anvil-chronicles button.ac-more:hover {
+	color: var(--anvil-accent);
 }
 
 /* Festival days, outside the week: a strip of their own above or below the month. */
@@ -761,7 +1047,7 @@ button.anvil-color-swatch:focus-visible {
 
 .anvil-chronicles .ac-broad-when {
 	margin-inline-start: var(--anvil-space-3);
-	color: var(--anvil-muted);
+	color: var(--ac-date, var(--anvil-muted));
 	font-size: var(--anvil-text-smaller);
 }
 
@@ -800,22 +1086,37 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .anvil-chronicles .ac-mini-weekday {
-	color: var(--anvil-faint);
+	color: var(--ac-weekday, var(--anvil-faint));
 }
 
+/* A year's days open the day, by click or by keyboard. */
 .anvil-chronicles .ac-mini-day {
 	border-radius: var(--anvil-radius-s);
 	line-height: 1.7;
+	cursor: pointer;
+}
+
+.anvil-chronicles .ac-mini-day:hover {
+	color: var(--anvil-accent);
+}
+
+.anvil-chronicles .ac-mini-day:focus-visible {
+	outline: 2px solid var(--anvil-accent);
+	outline-offset: -1px;
 }
 
 .anvil-chronicles .ac-mini-day.has-events {
 	background-color: var(--ac-highlight, hsla(var(--interactive-accent-hsl), 0.2));
 	color: var(--text-normal);
-	cursor: pointer;
 }
 
 .anvil-chronicles .ac-mini-day.is-today {
+	background-color: var(--ac-today-back, transparent);
 	box-shadow: inset 0 0 0 1.5px var(--ac-today);
+}
+
+.anvil-chronicles .ac-mini-day.is-today.has-events {
+	background-color: var(--ac-today-back, var(--ac-highlight, hsla(var(--interactive-accent-hsl), 0.2)));
 }
 
 .anvil-chronicles .ac-mini-festivals {
@@ -841,53 +1142,126 @@ button.anvil-color-swatch:focus-visible {
 .anvil-chronicles .ac-line {
 	--ac-dot-px: var(--ac-dot-size, 10px);
 	--ac-mid: max(8px, calc(var(--ac-dot-px) / 2 + 2px));
-	--ac-gutter: max(var(--anvil-space-7), calc(var(--ac-mid) + var(--ac-dot-px) / 2 + 10px));
+	--ac-gutter: max(var(--ac-gutter-least, var(--anvil-space-7)), calc(var(--ac-mid) + var(--ac-dot-px) / 2 + var(--ac-line-gap, 10px)));
 	position: relative;
 	margin: 0;
 	padding: 0 0 0 var(--ac-gutter);
 	list-style: none;
 }
 
-/* The line itself, down the left. */
+/* The line itself, down the left: a border, so it can be dashed or dotted. */
 .anvil-chronicles .ac-line::before {
 	position: absolute;
 	top: var(--anvil-space-2);
 	bottom: var(--anvil-space-2);
 	left: calc(var(--ac-mid) - var(--ac-line-width, 2px) / 2);
-	width: var(--ac-line-width, 2px);
-	background-color: var(--ac-line);
+	width: 0;
+	border-inline-start: var(--ac-line-width, 2px) var(--ac-line-style, solid) var(--ac-line);
 	content: "";
 }
 
-/* Obsidian indents list items in notes: these sit on the line instead. */
+/* Obsidian indents list items in notes: these sit on the line instead. A card, when its color or border is set. */
 .anvil-chronicles .ac-event {
 	position: relative;
 	margin-inline-start: 0;
-	margin-bottom: var(--anvil-space-4);
+	margin-bottom: var(--ac-list-spacing, var(--anvil-space-4));
+	padding: var(--ac-card-pad, 0);
+	border-radius: var(--anvil-radius-m);
+	background-color: var(--ac-card, transparent);
+	box-shadow: inset 0 0 0 1px var(--ac-card-border, transparent);
 }
 
-/* Each event's dot on the line; one that lasted, a bar. */
+/* Each event's dot on the line, in its shape; one that lasted, a bar. */
 .anvil-chronicles .ac-event::before {
 	position: absolute;
-	top: calc(0.45em + 5px - var(--ac-dot-px) / 2);
+	top: calc(var(--ac-card-top, 0px) + 0.45em + 5px - var(--ac-dot-px) / 2);
 	left: calc(var(--ac-mid) - var(--ac-gutter) - var(--ac-dot-px) / 2);
 	box-sizing: border-box;
 	width: var(--ac-dot-px);
 	height: var(--ac-dot-px);
-	border: min(var(--ac-line-width, 2px), var(--ac-dot-px) / 2) solid var(--ac-dot-color, var(--ac-event));
-	border-radius: 50%;
-	background-color: var(--background-primary);
+	border: var(--ac-dot-border-width, min(var(--ac-line-width, 2px), var(--ac-dot-px) / 2, 6px)) solid var(--ac-dot-border, var(--ac-dot-color, var(--ac-event)));
+	border-radius: var(--ac-dot-radius, 50%);
+	background-color: var(--ac-dot-fill, var(--background-primary));
+	transform: rotate(var(--ac-dot-turn, 0deg)) scale(var(--ac-dot-scale, 1));
 	content: "";
 }
 
 .anvil-chronicles .ac-event.is-span::before {
-	height: calc(100% - 0.2em);
+	top: calc(var(--ac-card-top, 0px) + 0.1em);
+	height: calc(100% - 2 * var(--ac-card-top, 0px) - 0.2em);
+	border-color: var(--ac-dot-color, var(--ac-event));
 	border-radius: 5px;
 	background-color: var(--ac-dot-color, var(--ac-event));
+	box-shadow: 0 0 0 1px var(--ac-bar-border, transparent);
+	transform: none;
+}
+
+/* The line on the right, the events to its left. */
+.anvil-chronicles.ac-timeline-layout-right .ac-line {
+	padding: 0 var(--ac-gutter) 0 0;
+	text-align: end;
+}
+
+.anvil-chronicles.ac-timeline-layout-right .ac-line::before {
+	right: calc(var(--ac-mid) - var(--ac-line-width, 2px) / 2);
+	left: auto;
+}
+
+.anvil-chronicles.ac-timeline-layout-right .ac-event::before {
+	right: calc(var(--ac-mid) - var(--ac-gutter) - var(--ac-dot-px) / 2);
+	left: auto;
+}
+
+/* The line down the middle, events on either side of it in turn. */
+.anvil-chronicles.ac-timeline-layout-alternate .ac-line {
+	--ac-half: calc(var(--ac-dot-px) / 2 + 12px);
+	padding: 0;
+}
+
+.anvil-chronicles.ac-timeline-layout-alternate .ac-line::before {
+	left: calc(50% - var(--ac-line-width, 2px) / 2);
+}
+
+.anvil-chronicles.ac-timeline-layout-alternate .ac-event {
+	width: calc(50% - var(--ac-half));
+}
+
+.anvil-chronicles.ac-timeline-layout-alternate .ac-event:nth-child(odd) {
+	text-align: end;
+}
+
+.anvil-chronicles.ac-timeline-layout-alternate .ac-event:nth-child(odd)::before {
+	right: calc(-1 * var(--ac-half) - var(--ac-dot-px) / 2);
+	left: auto;
+}
+
+.anvil-chronicles.ac-timeline-layout-alternate .ac-event:nth-child(even) {
+	margin-inline-start: calc(50% + var(--ac-half));
+}
+
+.anvil-chronicles.ac-timeline-layout-alternate .ac-event:nth-child(even)::before {
+	left: calc(-1 * var(--ac-half) - var(--ac-dot-px) / 2);
+}
+
+/* An event's date beside its name, or left out. */
+.anvil-chronicles.ac-date-place-beside .ac-event {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 var(--anvil-space-4);
+}
+
+.anvil-chronicles.ac-date-place-beside.ac-timeline-layout-right .ac-event,
+.anvil-chronicles.ac-date-place-beside.ac-timeline-layout-alternate .ac-event:nth-child(odd) {
+	justify-content: flex-end;
+}
+
+.anvil-chronicles.ac-date-place-hidden .ac-event > .ac-when {
+	display: none;
 }
 
 .anvil-chronicles .ac-when {
-	color: var(--anvil-muted);
+	color: var(--ac-date, var(--anvil-muted));
 	font-size: var(--anvil-text-smaller);
 	font-weight: var(--font-semibold);
 	font-variant-numeric: tabular-nums;
@@ -927,21 +1301,13 @@ button.anvil-color-swatch:focus-visible {
 	color: var(--anvil-accent);
 }
 
-.anvil-chronicles .ac-mini-day {
-	cursor: pointer;
-}
-
-.anvil-chronicles .ac-mini-day:hover {
-	color: var(--anvil-accent);
-}
-
 /* The days of the note's own event, in the sidebar. */
 .anvil-chronicles .ac-day.is-marked {
 	background-color: var(--ac-highlight, hsla(var(--interactive-accent-hsl), 0.12));
 }
 
 .anvil-chronicles .ac-mini-day.is-marked {
-	background-color: var(--interactive-accent);
+	background-color: var(--anvil-accent);
 	color: var(--text-on-accent);
 }
 
@@ -1011,7 +1377,7 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .anvil-chronicles .ac-switcher button.is-active {
-	background-color: var(--interactive-accent);
+	background-color: var(--anvil-accent);
 	color: var(--text-on-accent);
 }
 
@@ -1080,7 +1446,6 @@ button.anvil-color-swatch:focus-visible {
 
 .anvil-chronicles .ac-scale {
 	position: relative;
-	padding-bottom: var(--anvil-space-3);
 	border: 1px solid var(--ac-line);
 	border-radius: var(--anvil-radius-m);
 	overflow: hidden;
@@ -1089,80 +1454,224 @@ button.anvil-color-swatch:focus-visible {
 	user-select: none;
 }
 
+/*
+ * Time running down: dragged up and down with a mouse or a pen; a finger scrolls the
+ * page past it, as it does any page, and sideways when its events need more room.
+ */
+.anvil-chronicles .ac-scale.is-down {
+	overflow-x: auto;
+	overflow-y: hidden;
+	touch-action: pan-x pan-y;
+}
+
 .anvil-chronicles .ac-scale.is-dragging {
 	cursor: grabbing;
 }
 
+/*
+ * Everything in it is placed by the timeline's layout: the strip of dates with its
+ * line, the year marks and today under the strip, the events over all of it.
+ */
 .anvil-chronicles .ac-scale-axis {
-	position: relative;
-	height: 2em;
-	margin-bottom: var(--anvil-space-3);
-	border-bottom: var(--ac-line-width, 1px) solid var(--ac-line);
+	position: absolute;
+	z-index: 1;
 	background-color: var(--ac-axis, var(--anvil-panel));
+}
+
+.anvil-chronicles .ac-scale.is-across .ac-scale-axis {
+	right: 0;
+	left: 0;
+	height: calc(2em + 2 * var(--ac-axis-padding, 0px));
+}
+
+.anvil-chronicles .ac-scale.is-down .ac-scale-axis {
+	top: 0;
+	bottom: 0;
 }
 
 .anvil-chronicles .ac-tick {
 	position: absolute;
-	bottom: 0;
-	padding: 0 0 var(--anvil-space-1) var(--anvil-space-1);
-	border-inline-start: 1px solid var(--ac-line);
-	color: var(--anvil-muted);
+	color: var(--ac-axis-text, var(--anvil-muted));
 	font-size: var(--anvil-text-smaller);
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
 
+.anvil-chronicles .ac-scale.is-across .ac-tick {
+	bottom: 0;
+	padding: 0 0 calc(var(--anvil-space-1) + var(--ac-axis-padding, 0px)) var(--anvil-space-1);
+	border-inline-start: 1px solid var(--ac-line);
+}
+
+/* The strip under its events: its marks hang from its line, along its top. */
+.anvil-chronicles.ac-axis-place-end .ac-scale.is-across .ac-tick {
+	top: 0;
+	bottom: auto;
+	padding: calc(var(--anvil-space-1) + var(--ac-axis-padding, 0px)) 0 0 var(--anvil-space-1);
+}
+
+/* As wide as its date when the strip is measured, then as wide as the strip. */
+.anvil-chronicles .ac-scale.is-down .ac-tick {
+	left: 0;
+	box-sizing: border-box;
+	min-width: 100%;
+	padding: 0 calc(var(--anvil-space-1) + var(--ac-axis-padding, 0px));
+	border-top: 1px solid var(--ac-line);
+}
+
+.anvil-chronicles.ac-axis-place-end .ac-scale.is-down .ac-tick {
+	text-align: end;
+}
+
 .anvil-chronicles .ac-tick.is-major {
-	border-inline-start-width: max(1px, var(--ac-line-width, 2px));
-	color: var(--text-normal);
+	color: var(--ac-axis-text, var(--text-normal));
 	font-weight: var(--font-semibold);
 }
 
-.anvil-chronicles .ac-scale-rows {
-	position: relative;
+.anvil-chronicles .ac-scale.is-across .ac-tick.is-major {
+	border-inline-start-width: clamp(1px, var(--ac-line-width, 2px), 3px);
 }
 
-.anvil-chronicles .ac-scale-rule {
-	position: absolute;
-	top: calc(-1 * var(--anvil-space-3));
-	bottom: calc(-1 * var(--anvil-space-3));
-	border-inline-start: 1px dashed var(--ac-line);
+.anvil-chronicles .ac-scale.is-down .ac-tick.is-major {
+	border-top-width: clamp(1px, var(--ac-line-width, 2px), 3px);
 }
 
-.anvil-chronicles .ac-scale-now {
+/* The line along the strip, on its events' side or, in the middle, on both. */
+.anvil-chronicles .ac-scale-line {
 	position: absolute;
-	top: calc(-1 * var(--anvil-space-3));
-	bottom: calc(-1 * var(--anvil-space-3));
-	border-inline-start: 2px solid var(--ac-now, var(--ac-today));
+	z-index: 1;
+}
+
+.anvil-chronicles .ac-scale.is-across .ac-scale-line {
+	right: 0;
+	left: 0;
+	height: 0;
+	border-top: var(--ac-line-width, 1px) var(--ac-line-style, solid) var(--ac-line);
+}
+
+.anvil-chronicles .ac-scale.is-down .ac-scale-line {
+	top: 0;
+	bottom: 0;
+	width: 0;
+	border-inline-start: var(--ac-line-width, 1px) var(--ac-line-style, solid) var(--ac-line);
+}
+
+.anvil-chronicles .ac-scale-rule,
+.anvil-chronicles .ac-scale-now,
+.anvil-chronicles .ac-scale-picked {
+	position: absolute;
+}
+
+/* The line at the selected event, as today's is drawn, in its own color, thickness and style. */
+.anvil-chronicles .ac-scale.is-across .ac-scale-picked {
+	top: 0;
+	bottom: 0;
+	margin-inline-start: calc(var(--ac-picked-width, 2px) / -2);
+	border-inline-start: var(--ac-picked-width, 2px) var(--ac-picked-style, dashed) var(--ac-picked, var(--anvil-accent));
+}
+
+.anvil-chronicles .ac-scale.is-down .ac-scale-picked {
+	left: 0;
+	margin-top: calc(var(--ac-picked-width, 2px) / -2);
+	border-top: var(--ac-picked-width, 2px) var(--ac-picked-style, dashed) var(--ac-picked, var(--anvil-accent));
+}
+
+.anvil-chronicles.ac-picked-line-hidden .ac-scale-picked {
+	display: none;
+}
+
+.anvil-chronicles .ac-scale-spacer {
+	position: absolute;
+	top: 0;
+	left: 0;
+	height: 1px;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+.anvil-chronicles .ac-scale.is-across .ac-scale-rule {
+	top: 0;
+	bottom: 0;
+	border-inline-start: 1px dashed var(--ac-rule, var(--ac-line));
+}
+
+.anvil-chronicles .ac-scale.is-down .ac-scale-rule {
+	left: 0;
+	border-top: 1px dashed var(--ac-rule, var(--ac-line));
+}
+
+.anvil-chronicles .ac-scale.is-across .ac-scale-now {
+	top: 0;
+	bottom: 0;
+	margin-inline-start: calc(var(--ac-now-width, 2px) / -2);
+	border-inline-start: var(--ac-now-width, 2px) var(--ac-now-style, solid) var(--ac-now, var(--ac-today));
+}
+
+.anvil-chronicles .ac-scale.is-down .ac-scale-now {
+	left: 0;
+	margin-top: calc(var(--ac-now-width, 2px) / -2);
+	border-top: var(--ac-now-width, 2px) var(--ac-now-style, solid) var(--ac-now, var(--ac-today));
 }
 
 .anvil-chronicles .ac-scale-event {
+	--ac-bar-h: var(--ac-bar-height, calc(var(--ac-row, 26px) - 8px));
 	position: absolute;
+	z-index: 2;
+	pointer-events: none;
+}
+
+.anvil-chronicles .ac-scale.is-across .ac-scale-event {
 	right: 0;
 	left: 0;
-	height: var(--ac-row, 26px);
-	pointer-events: none;
+}
+
+.anvil-chronicles .ac-scale.is-down .ac-scale-event {
+	--ac-bar-h: var(--ac-bar-height, 12px);
+	top: 0;
+	bottom: 0;
 }
 
 .anvil-chronicles .ac-scale-bar {
 	position: absolute;
-	top: 4px;
-	height: calc(var(--ac-row, 26px) - 8px);
 	border-radius: var(--anvil-radius-s);
 	background-color: var(--ac-span, hsla(var(--interactive-accent-hsl), 0.25));
-	box-shadow: inset 3px 0 0 var(--ac-dot-color, var(--ac-event));
+}
+
+.anvil-chronicles .ac-scale.is-across .ac-scale-bar {
+	top: calc((var(--ac-row, 26px) - var(--ac-bar-h)) / 2);
+	height: var(--ac-bar-h);
+	box-shadow:
+		inset 3px 0 0 var(--ac-dot-color, var(--ac-event)),
+		inset 0 0 0 1px var(--ac-bar-border, transparent);
+}
+
+.anvil-chronicles .ac-scale.is-down .ac-scale-bar {
+	left: calc(var(--ac-mark-at, 10px) - var(--ac-bar-h) / 2);
+	width: var(--ac-bar-h);
+	box-shadow:
+		inset 0 3px 0 var(--ac-dot-color, var(--ac-event)),
+		inset 0 0 0 1px var(--ac-bar-border, transparent);
 }
 
 .anvil-chronicles .ac-scale-dot {
 	position: absolute;
-	top: calc(var(--ac-row, 26px) / 2 - var(--ac-dot-size, 10px) / 2);
 	box-sizing: border-box;
 	width: var(--ac-dot-size, 10px);
 	height: var(--ac-dot-size, 10px);
+	border: var(--ac-dot-border-width, min(var(--ac-line-width, 2px), var(--ac-dot-size, 10px) / 2, 6px)) solid var(--ac-dot-border, var(--ac-dot-color, var(--ac-event)));
+	border-radius: var(--ac-dot-radius, 50%);
+	background-color: var(--ac-dot-fill, var(--background-primary));
+	transform: rotate(var(--ac-dot-turn, 0deg)) scale(var(--ac-dot-scale, 1));
+}
+
+.anvil-chronicles .ac-scale.is-across .ac-scale-dot {
+	top: calc(var(--ac-row, 26px) / 2 - var(--ac-dot-size, 10px) / 2);
 	margin-inline-start: calc(var(--ac-dot-size, 10px) / -2);
-	border: min(var(--ac-line-width, 2px), var(--ac-dot-size, 10px) / 2) solid var(--ac-dot-color, var(--ac-event));
-	border-radius: 50%;
-	background-color: var(--background-primary);
+}
+
+.anvil-chronicles .ac-scale.is-down .ac-scale-dot {
+	left: calc(var(--ac-mark-at, 10px) - var(--ac-dot-size, 10px) / 2);
+	margin-top: calc(var(--ac-dot-size, 10px) / -2);
 }
 
 /* Measures a name's size in the block's font; never seen. */
@@ -1173,10 +1682,72 @@ button.anvil-color-swatch:focus-visible {
 
 .anvil-chronicles .ac-scale-label {
 	position: absolute;
-	top: 0;
-	line-height: var(--ac-row, 26px);
 	white-space: nowrap;
 	pointer-events: auto;
+}
+
+.anvil-chronicles .ac-scale.is-across .ac-scale-label {
+	top: 0;
+	line-height: var(--ac-row, 26px);
+}
+
+.anvil-chronicles .ac-scale.is-down .ac-scale-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.anvil-chronicles .ac-scale.is-down .ac-scale-label.is-before {
+	text-align: end;
+}
+
+.anvil-chronicles .ac-scale-label > .ac-link,
+.anvil-chronicles .ac-scale-label > .ac-holiday {
+	padding: var(--ac-label-pad, 0);
+	border-radius: var(--anvil-radius-s);
+	background-color: var(--ac-label-back, transparent);
+}
+
+/*
+ * The dots and bars take the pointer: a click or a tap selects their event. With names
+ * hidden until pointed at, a name shows as a label over everything when its event is pointed at, pinned by a click or a
+ * tap, or picked out in the block editor.
+ */
+.anvil-chronicles .ac-scale-dot,
+.anvil-chronicles .ac-scale-bar {
+	cursor: pointer;
+	pointer-events: auto;
+}
+
+.anvil-chronicles .ac-scale-label.is-popup {
+	display: none;
+	padding: 0 var(--anvil-space-2);
+	border: 1px solid var(--anvil-border);
+	border-radius: var(--anvil-radius-s);
+	background-color: var(--ac-label-back, var(--background-primary));
+	box-shadow: var(--shadow-s);
+}
+
+.anvil-chronicles .ac-scale.is-across .ac-scale-label.is-popup {
+	top: calc(var(--ac-row, 26px) / 2 - 0.8em);
+	line-height: 1.6em;
+}
+
+.anvil-chronicles .ac-scale-event:hover,
+.anvil-chronicles .ac-scale-event.is-pinned,
+.anvil-chronicles .ac-scale-event.is-selected {
+	z-index: 3;
+}
+
+.anvil-chronicles .ac-scale-event:hover > .ac-scale-label.is-popup,
+.anvil-chronicles .ac-scale-event.is-pinned > .ac-scale-label.is-popup,
+.anvil-chronicles .ac-scale-event.is-selected > .ac-scale-label.is-popup {
+	display: block;
+}
+
+/* A thin edge along both sides of a timeline's line, dashes and dots included. */
+.anvil-chronicles.has-line-edge .ac-scale-line,
+.anvil-chronicles.has-line-edge .ac-line::before {
+	filter: drop-shadow(1px 0 0 var(--ac-line-edge)) drop-shadow(-1px 0 0 var(--ac-line-edge)) drop-shadow(0 1px 0 var(--ac-line-edge)) drop-shadow(0 -1px 0 var(--ac-line-edge));
 }
 
 /* ----------------------------------------------------------------- sidebar -- */
@@ -1244,7 +1815,7 @@ button.anvil-color-swatch:focus-visible {
 
 .ac-side .ac-side-list li.is-own {
 	padding-inline-start: var(--anvil-space-3);
-	border-inline-start: 2px solid var(--interactive-accent);
+	border-inline-start: 2px solid var(--anvil-accent);
 }
 
 .ac-side .ac-side-own {
@@ -1258,25 +1829,46 @@ button.anvil-color-swatch:focus-visible {
 
 /* ---------------------------------------------------------------- settings -- */
 
-.setting-group.ac-settings-card .setting-items {
-	border: 1px solid var(--anvil-border);
-}
-
-.setting-group.ac-settings-card + .setting-group.ac-settings-card {
-	margin-top: var(--anvil-space-7);
-}
-
-.ac-setting-unavailable .setting-item-name {
-	color: var(--text-faint);
-}
-
-.ac-setting-problem .setting-item-description {
-	color: var(--text-error);
-}
-
-/* The calendar editor. */
+/*
+ * The calendar editor: a window of its own, not a block, so none of the blocks' rules
+ * reach it; what it shares with them is styled here.
+ */
 .ac-calendar-modal {
 	width: min(56em, 92vw);
+}
+
+/* What's wrong, in every window of the plugin's. */
+.anvil-chronicles-modal .ac-problems {
+	color: var(--anvil-error);
+}
+
+.ac-calendar-modal .ac-problems {
+	margin: var(--anvil-space-3) 0 0;
+	padding-inline-start: var(--anvil-space-6);
+}
+
+/* Each field of a list's row under its column's name, which stays once it's filled. */
+.ac-calendar-modal .ac-field {
+	display: inline-flex;
+	flex-direction: column;
+	gap: var(--anvil-space-1);
+}
+
+.ac-calendar-modal .ac-field-label {
+	color: var(--anvil-faint);
+	font-size: var(--anvil-text-smaller);
+}
+
+.ac-calendar-modal .ac-field:has(input.ac-rule) {
+	flex: 1 1 14em;
+}
+
+.ac-calendar-modal .ac-field input.ac-rule {
+	width: 100%;
+}
+
+.ac-calendar-modal .ac-row .extra-setting-button {
+	align-self: flex-end;
 }
 
 .ac-calendar-modal .ac-calendar-summary {
@@ -1292,12 +1884,15 @@ button.anvil-color-swatch:focus-visible {
 
 .ac-calendar-modal .ac-row .setting-item-info {
 	flex: 0 0 2em;
+	align-self: flex-end;
+	padding-bottom: var(--anvil-space-3);
 	color: var(--anvil-muted);
 }
 
 .ac-calendar-modal .ac-row .setting-item-control {
 	flex: 1;
 	justify-content: flex-start;
+	align-items: flex-end;
 	flex-wrap: wrap;
 }
 
@@ -1320,7 +1915,8 @@ button.anvil-color-swatch:focus-visible {
 	font-size: var(--anvil-text-smaller);
 }
 
-.ac-calendar-modal input.ac-number {
+.ac-calendar-modal input.ac-number,
+.ac-look-modal input.ac-number {
 	width: 5.5em;
 }
 
@@ -1329,17 +1925,25 @@ button.anvil-color-swatch:focus-visible {
 	font-weight: var(--font-semibold);
 }
 
-button.ac-swatch.is-unset {
-	background-image: linear-gradient(135deg, transparent 45%, var(--anvil-muted) 45%, var(--anvil-muted) 55%, transparent 55%);
-}
+/* -------------------------------------------------------------------- touch -- */
 
-button.ac-swatch {
-	width: 28px;
-	height: 28px;
-	padding: 0;
-	border: 1px solid var(--anvil-border);
-	border-radius: 50%;
-	background-color: var(--ac-swatch);
+/* Touch screens have no hover: titles on days can't be read, so targets are a finger wide and "+ 2 more" opens the day. */
+@media (hover: none) {
+	.anvil-chronicles button.ac-nav,
+	.anvil-chronicles button.ac-day-number,
+	.anvil-chronicles button.ac-more {
+		min-height: 32px;
+		min-width: 32px;
+	}
+
+	.anvil-chronicles .ac-mini-day {
+		line-height: 2.2;
+	}
+
+	.ac-calendar-modal .ac-row .extra-setting-button {
+		min-width: 36px;
+		min-height: 36px;
+	}
 }
 
 /* -------------------------------------------------------------------- print -- */
@@ -1350,8 +1954,13 @@ button.ac-swatch {
 	display: none;
 }
 
-/* No soft shadows in PDF exports: they print as gray boxes. */
-.print .anvil-chronicles .ac-day.is-today {
+/* No shadows in PDF exports, as in Anvil-Landmarks': they print as gray boxes. Today's ring is an outline. */
+.print .anvil-chronicles {
+	box-shadow: none;
+}
+
+.print .anvil-chronicles .ac-day.is-today,
+.print .anvil-chronicles .ac-mini-day.is-today {
 	box-shadow: none;
 	outline: 2px solid var(--ac-today);
 	outline-offset: -2px;
@@ -1362,9 +1971,14 @@ button.ac-swatch {
 	display: none;
 }
 
-.print .anvil-chronicles .ac-scale-bar {
+.print .anvil-chronicles .ac-scale.is-across .ac-scale-bar {
 	box-shadow: none;
 	border-inline-start: 3px solid var(--ac-dot-color, var(--ac-event));
+}
+
+.print .anvil-chronicles .ac-scale.is-down .ac-scale-bar {
+	box-shadow: none;
+	border-top: 3px solid var(--ac-dot-color, var(--ac-event));
 }
 
 /* ----------------------------------------------------------------- convert -- */
@@ -1393,6 +2007,345 @@ button.ac-swatch {
 	user-select: text;
 }
 
-.ac-convert-modal .ac-problems {
+/* -------------------------------------------------------- style and settings -- */
+
+/* The style window and a block's settings: a line saying what they change, then the fields. */
+.anvil-chronicles-modal .ac-look-intro {
+	margin-bottom: var(--anvil-space-4);
+}
+
+.ac-look-modal .setting-item-heading {
+	margin-top: var(--anvil-space-5);
+}
+
+.ac-editor-host .ac-field-note:not(:empty) {
+	margin-top: var(--anvil-space-1);
+}
+
+/* ---------------------------------------------------------------- own tab -- */
+
+/* A block in a tab of its own: room around it, and no gap above. */
+.ac-block-view .anvil-chronicles {
+	margin-block: 0;
+}
+
+.ac-block-view .ac-block-view-notice {
+	padding: var(--anvil-space-5);
+	color: var(--anvil-muted);
+}
+
+/* ------------------------------------------------------------- block editor -- */
+
+/* As large as Anvil-Landmarks' scene editor: the list and pane on the left, the block on the right. */
+.modal.ac-editor-modal {
+	display: flex;
+	flex-direction: column;
+	width: min(1280px, 94vw);
+	max-width: none;
+	height: min(860px, 90vh);
+	max-height: none;
+}
+
+.modal.ac-editor-modal > .modal-content {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-height: 0;
+}
+
+/* In a tab or a window of its own: the same, filling it. */
+.ac-editor-view.ac-editor-host {
+	display: flex;
+	flex-direction: column;
+	padding: var(--anvil-space-5);
+}
+
+.ac-editor-host .ac-editor {
+	display: grid;
+	flex: 1 1 auto;
+	grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+	gap: var(--anvil-space-5);
+	min-height: 0;
+}
+
+.ac-editor-host .ac-editor-side {
+	display: flex;
+	flex-direction: column;
+	gap: var(--anvil-space-4);
+	min-height: 0;
+}
+
+.ac-editor-host .ac-editor-tree,
+.ac-editor-host .ac-editor-pane,
+.ac-editor-host .ac-editor-preview {
+	min-height: 0;
+	padding: var(--anvil-space-4) var(--anvil-space-5);
+	border: 1px solid var(--anvil-border);
+	border-radius: var(--anvil-radius-l);
+	overflow-y: auto;
+}
+
+.ac-editor-host .ac-editor-tree {
+	flex: 0 1 auto;
+	max-height: 40%;
+}
+
+.ac-editor-host .ac-editor-pane {
+	flex: 1 1 auto;
+}
+
+.ac-editor-host .ac-editor-preview {
+	overflow-x: hidden;
+}
+
+.ac-editor-host .ac-editor-preview .anvil-chronicles {
+	margin-block: 0;
+}
+
+/* The list: the block, its style, its events. */
+.ac-editor-host .ac-editor-item {
+	display: flex;
+	align-items: center;
+	gap: var(--anvil-space-3);
+	margin-bottom: 3px;
+	padding: var(--anvil-space-2) var(--anvil-space-3);
+	border: 1px solid var(--anvil-border);
+	border-radius: var(--anvil-radius-s);
+	cursor: pointer;
+}
+
+.ac-editor-host .ac-editor-item:hover {
+	background-color: var(--anvil-hover);
+}
+
+.ac-editor-host .ac-editor-item.is-selected {
+	border-color: var(--anvil-accent);
+	background-color: var(--background-modifier-active-hover, var(--anvil-panel));
+}
+
+.ac-editor-host .ac-editor-item:focus-visible {
+	outline: 2px solid var(--anvil-border-focus);
+	outline-offset: -2px;
+}
+
+.ac-editor-host .ac-editor-item-icon {
+	display: flex;
+	flex: 0 0 auto;
+	color: var(--anvil-muted);
+}
+
+.ac-editor-host .ac-editor-item-name {
+	flex: 0 1 auto;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ac-editor-host .ac-editor-item-detail {
+	flex: 1 1 auto;
+	overflow: hidden;
+	color: var(--anvil-faint);
+	font-size: var(--anvil-text-small);
+	text-align: end;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Changed, and not saved: a dot after the name. */
+.ac-editor-host .ac-editor-item.is-changed .ac-editor-item-name::after {
+	margin-inline-start: var(--anvil-space-2);
+	color: var(--anvil-accent);
+	content: "•";
+}
+
+.ac-editor-host .ac-editor-item.is-new .ac-editor-item-name {
+	font-style: italic;
+}
+
+.ac-editor-host .ac-editor-item.is-removed .ac-editor-item-name {
+	color: var(--anvil-faint);
+	text-decoration: line-through;
+}
+
+.ac-editor-host .ac-editor-item.is-astray .ac-editor-item-icon,
+.ac-editor-host .ac-editor-item.is-astray .ac-editor-item-detail {
 	color: var(--anvil-error);
+}
+
+.ac-editor-host .ac-editor-tree-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin: var(--anvil-space-4) 0 var(--anvil-space-2);
+	color: var(--anvil-faint);
+	font-size: var(--anvil-text-smaller);
+	letter-spacing: 1px;
+	text-transform: uppercase;
+}
+
+.ac-editor-host .ac-editor-find {
+	width: 100%;
+	margin-bottom: var(--anvil-space-3);
+}
+
+.ac-editor-host .ac-editor-pane .ac-problems:empty {
+	display: none;
+}
+
+.ac-editor-host .ac-editor-note {
+	color: var(--anvil-muted);
+}
+
+.ac-editor-host .ac-editor-buttons {
+	align-items: center;
+	margin-top: var(--anvil-space-4);
+}
+
+.ac-editor-host .ac-editor-hint {
+	margin-inline-end: auto;
+	color: var(--anvil-faint);
+	font-size: var(--anvil-text-smaller);
+}
+
+/* The block in the editor: events picked out, dragged, dropped on days. */
+.anvil-chronicles.is-editing .ac-edit-link {
+	cursor: pointer;
+}
+
+.anvil-chronicles.is-editing .ac-edit-link.is-selected {
+	border-radius: var(--anvil-radius-s);
+	outline: 2px solid var(--anvil-accent);
+	outline-offset: 1px;
+}
+
+.anvil-chronicles.is-editing .ac-event.is-selected {
+	outline: 2px solid var(--anvil-accent);
+	outline-offset: 4px;
+	border-radius: var(--anvil-radius-s);
+}
+
+.anvil-chronicles.is-editing .ac-day-events li.is-draggable {
+	cursor: grab;
+	/* A finger on an event drags it, rather than scrolling. */
+	touch-action: none;
+}
+
+.anvil-chronicles.is-editing .ac-day-events li.is-dragged {
+	opacity: 0.4;
+}
+
+/* The copy of an event that follows the pointer as it's dragged to another day. */
+.anvil-chronicles .ac-drag-ghost {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: var(--layer-popover);
+	width: var(--ac-drag-width, auto);
+	translate: var(--ac-drag-x, 0) var(--ac-drag-y, 0);
+	pointer-events: none;
+	opacity: 0.9;
+	background-color: var(--ac-cell, var(--background-primary));
+	border-radius: var(--anvil-radius-s);
+	box-shadow: var(--shadow-s);
+}
+
+.anvil-chronicles .ac-drag-ghost .ac-day-events {
+	margin: 0;
+}
+
+.anvil-chronicles.is-editing .ac-day.is-drop {
+	background-color: hsla(var(--interactive-accent-hsl), 0.15);
+	box-shadow: inset 0 0 0 2px var(--anvil-accent);
+}
+
+.anvil-chronicles.is-editing .ac-scale-event.is-editable .ac-scale-bar,
+.anvil-chronicles.is-editing .ac-scale-event.is-editable .ac-scale-dot {
+	cursor: grab;
+	pointer-events: auto;
+	/* A finger on an event drags it, rather than scrolling. */
+	touch-action: none;
+}
+
+.anvil-chronicles.is-editing .ac-scale-event.is-dragged {
+	z-index: 2;
+	opacity: 0.8;
+}
+
+.anvil-chronicles.is-editing .ac-scale-event.is-selected .ac-scale-bar,
+.anvil-chronicles.is-editing .ac-scale-event.is-selected .ac-scale-dot {
+	outline: 2px solid var(--anvil-accent);
+	outline-offset: 1px;
+}
+
+/* The end of a bar, to drag to change when it ends. */
+.anvil-chronicles .ac-scale-handle {
+	position: absolute;
+	top: 0;
+	right: -3px;
+	bottom: 0;
+	width: 8px;
+	cursor: ew-resize;
+}
+
+.anvil-chronicles .ac-scale-handle::after {
+	position: absolute;
+	top: 25%;
+	right: 3px;
+	bottom: 25%;
+	width: 2px;
+	border-radius: 1px;
+	background-color: var(--ac-dot-color, var(--ac-event));
+	opacity: 0;
+	content: "";
+}
+
+.anvil-chronicles .ac-scale-event:hover .ac-scale-handle::after {
+	opacity: 1;
+}
+
+/* Touch screens have no hover: the end handle always shows, wide enough for a finger. */
+@media (hover: none) {
+	.anvil-chronicles .ac-scale-handle {
+		right: -12px;
+		width: 24px;
+	}
+
+	.anvil-chronicles .ac-scale-handle::after {
+		right: 11px;
+		opacity: 1;
+	}
+}
+
+/* Time running down: a bar's end is its bottom, and its handle runs across it. */
+.anvil-chronicles .ac-scale.is-down .ac-scale-handle {
+	top: auto;
+	right: 0;
+	bottom: -3px;
+	left: 0;
+	width: auto;
+	height: 8px;
+	cursor: ns-resize;
+}
+
+.anvil-chronicles .ac-scale.is-down .ac-scale-handle::after {
+	top: auto;
+	right: 25%;
+	bottom: 3px;
+	left: 25%;
+	width: auto;
+	height: 2px;
+}
+
+@media (hover: none) {
+	.anvil-chronicles .ac-scale.is-down .ac-scale-handle {
+		right: 0;
+		bottom: -12px;
+		width: auto;
+		height: 24px;
+	}
+
+	.anvil-chronicles .ac-scale.is-down .ac-scale-handle::after {
+		right: 25%;
+		bottom: 11px;
+	}
 }
