@@ -5,10 +5,12 @@
  * block editor, as in the note.
  */
 
-import { ItemView, TFile, ViewStateResult, WorkspaceLeaf } from "obsidian";
+import { Component, ItemView, TFile, ViewStateResult, WorkspaceLeaf } from "obsidian";
 import { BlockShown, ChronicleBlock, ViewHost } from "./render";
 import { findBlockFences } from "./fences";
 import { readBlockSpec } from "./spec";
+import { readShowLine } from "./show";
+import { ShowBlock } from "./show-block";
 
 export const BLOCK_VIEW_TYPE = "anvil-chronicles-block";
 
@@ -21,7 +23,7 @@ export interface BlockViewState extends Record<string, unknown> {
 
 export class BlockView extends ItemView {
 	private state: BlockViewState = { note: "", index: 0 };
-	private block: ChronicleBlock | null = null;
+	private block: Component | null = null;
 	/** The block's lines as drawn: a change elsewhere in the note doesn't draw it again. */
 	private drawn: string | null = null;
 	private title = "";
@@ -114,6 +116,13 @@ export class BlockView extends ItemView {
 		if (fence.source === this.drawn) return;
 		this.drawn = fence.source;
 		this.clear();
+		if (readShowLine(fence.source)) {
+			// A window: what it shows, as in the note.
+			this.title = "";
+			this.block = this.addChild(new ShowBlock(this.contentEl.createDiv(), this.host, fence.source, file.path));
+			this.retitle();
+			return;
+		}
 		const spec = readBlockSpec(fence.source);
 		this.title = spec.title;
 		const { editBlock } = this;

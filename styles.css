@@ -2349,3 +2349,11 @@ button.anvil-swatch.is-unset {
 		bottom: 11px;
 	}
 }
+
+/* A window that can't show its block: why. */
+.anvil-chronicles.ac-show-notice {
+	padding: var(--anvil-space-5);
+	border: 1px dashed var(--background-modifier-border);
+	border-radius: var(--anvil-radius-m);
+	color: var(--anvil-muted);
+}

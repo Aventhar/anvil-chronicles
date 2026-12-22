@@ -12,6 +12,7 @@ import { AnvilToolsApi, TOOLS_API_VERSION, TOOLS_PLUGIN_ID } from "./src/kit/con
 import { AnvilFolderFollower, OwnFolder } from "./src/kit/anvil-folder";
 import { ensureFolder } from "./src/kit/vault-files";
 import { processNote } from "./src/kit/notes";
+import { keepShowLinks } from "./src/kit/keep-show-links";
 import { warnIfNewer } from "./src/kit/ui/settings";
 import { CalendarStore, StoredCalendar, calendarsFolderOf } from "./src/calendar/store";
 import { EventIndex } from "./src/events/index";
@@ -23,6 +24,8 @@ import { BlockEditorModal, BlockEditorView, EDITOR_VIEW_TYPE, EditorState, Edito
 import { openFloatingOverFullScreen } from "./src/kit/ui/window-float";
 import { askUnsaved } from "./src/kit/ui/unsaved";
 import { BLOCK_VIEW_TYPE, BlockView, BlockViewState } from "./src/views/block-view";
+import { ShowBlock } from "./src/views/show-block";
+import { readShowLine } from "./src/views/show";
 import { fenceAt, findBlockFences } from "./src/views/fences";
 import type { Look } from "./src/views/look";
 import { LookModal, SavedStyleChoice } from "./src/look-modal";
@@ -109,7 +112,14 @@ export default class AnvilChroniclesPlugin extends Plugin {
 		this.registerHoverLinkSource(HOVER_SOURCE, { display: "Anvil-Chronicles", defaultMod: true });
 		this.registerView(BLOCK_VIEW_TYPE, (leaf) => new BlockView(leaf, this, (note, index, source, shown) => void this.editBlock(note, index, source, shown, (edit) => this.writeFencedBlock(note, index, source, edit))));
 		this.registerView(EDITOR_VIEW_TYPE, (leaf) => new BlockEditorView(leaf, this));
+		// Windows follow the notes they show when those are renamed.
+		keepShowLinks(this, [BLOCK_LANGUAGE]);
 		this.registerMarkdownCodeBlockProcessor(BLOCK_LANGUAGE, (source, el, ctx) => {
+			// A window onto another note's block.
+			if (readShowLine(source)) {
+				ctx.addChild(new ShowBlock(el, this, source, ctx.sourcePath, (note, index) => void this.openBlockInTab(note, index)));
+				return;
+			}
 			ctx.addChild(
 				new ChronicleBlock(el, this, readBlockSpec(source), ctx.sourcePath, {
 					editBlock: (shown) => void this.editBlock(ctx.sourcePath, this.blockPlace(el, ctx, source), source, shown, (edit) => this.writeBlock(el, ctx, source, edit)),

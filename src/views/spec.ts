@@ -63,7 +63,8 @@ const list = (value: string): string[] =>
 		.map((v) => v.trim())
 		.filter(Boolean);
 
-const KEYS: Record<string, keyof Omit<BlockSpec, "problems">> = {
+/** Each setting's line name, and what it sets. */
+export const KEYS: Record<string, keyof Omit<BlockSpec, "problems">> = {
 	view: "view",
 	timeline: "style",
 	calendar: "calendar",
@@ -101,6 +102,8 @@ export function readBlockSpec(source: string): BlockSpec {
 		}
 		const name = line.slice(0, colon).trim().toLowerCase();
 		const value = line.slice(colon + 1).trim().replace(/^["']|["']$/g, "");
+		// A window's link: read by show.ts.
+		if (name === "show") continue;
 		if (name === "style" && !isTimelineStyleWord(value)) {
 			if (value) spec.savedStyle = value;
 			continue;

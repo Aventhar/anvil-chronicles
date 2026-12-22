@@ -241,6 +241,17 @@ scene: its state is the note and the block's place among the note's blocks
 the block's own lines change. Its pencil opens the block editor, which writes the
 block by that place.
 
+### Windows
+
+A block with a `show:` line is a window (`show.ts`, `show-block.ts`): it reads the
+linked note, picks a block by title, heading or `^id` (the first without one), and
+draws it with the window's other lines laid over its settings and style, so one
+timeline can be shown in many notes and changed in one. It draws again when the
+linked note changes, is renamed or is deleted. A window has no pencil, and a window
+of a window isn't drawn, so there's no loop. In a tab, a window draws what it shows. Reading the
+link and rewriting it when its note is renamed (`keepShowLinks`) are the kit's
+(`show-links.ts`), shared with the suite's other windows.
+
 ## Worlds
 
 Calendars of one world (`world`, matched without capitals) count the same days. Each

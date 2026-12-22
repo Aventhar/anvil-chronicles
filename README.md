@@ -33,6 +33,7 @@ Gregorian calendar too, so real history works the same way.
   - [The toolbar](#the-toolbar)
   - [The block editor](#the-block-editor)
   - [A block in its own tab](#a-block-in-its-own-tab)
+  - [A block in another note](#a-block-in-another-note)
   - [Choosing which notes](#choosing-which-notes)
   - [Every setting of a block](#every-setting-of-a-block)
 - [Styling blocks](#styling-blocks)
@@ -426,6 +427,32 @@ timeline or a big month. The tab follows the note: change the block's lines and 
 drawn again; rename the note and it keeps up. Its pencil opens the block editor, as
 in the note.
 
+### A block in another note
+
+To show a calendar or timeline from one note in another, without copying it, write a
+block with a `show:` line that links to it:
+
+````markdown
+```anvil-chronicles
+show: "[[The Reach#The whole history]]"
+```
+````
+
+After the `#` comes which of the note's blocks to show:
+
+- **A block's title**, as its `title:` line gives it.
+- **A heading**: the first block under it.
+- **`^` and a block id**: the block with that id on the line after it, as Obsidian
+  writes `^years` after a block you link to.
+- **Nothing**: the note's first block.
+
+`[[#The whole history]]` shows a block of the same note. The window draws the block as
+it is, with its style, and draws it again when it changes. Any other line of the window
+is laid over it: `view: year`, `date: 1200` or `title: The early years` shows the same
+events another way, and a style setting changes only the window. Change the block
+itself in its own note: a window has no pencil. Rename or move the note and its
+windows follow it: their `show:` lines change to match.
+
 ### Choosing which notes
 
 Without more, a block shows every event in its calendar. To show fewer:
@@ -440,6 +467,7 @@ Use commas between several folders or tags. Select an event to open its note; ho
 
 | Setting    | What it does                                                        |
 |------------|---------------------------------------------------------------------|
+| `show`     | Another block to show: see [A block in another note](#a-block-in-another-note). |
 | `view`     | `day`, `week`, `month`, `year` or `timeline`. Month without one.     |
 | `timeline` | For a timeline: `list` (the default) or `scale`.                     |
 | `style`    | A saved style's name: see [Saved styles](#saved-styles).            |
@@ -702,7 +730,8 @@ reads your notes' properties, and changes a note only when you ask it to: the
 sidebar's button to give a note a date adds its date property. Saving the block
 editor writes the block's lines, the date properties of the events you changed (and
 renames a note whose event you renamed), and makes a note for each event you added.
-It sends nothing anywhere.
+When you rename or move a note that windows show, it changes their `show:` lines to
+match, as Obsidian does for links outside code blocks. It sends nothing anywhere.
 
 ## Using it with the other Anvil plugins
 
