@@ -427,11 +427,11 @@ but not its sizes or font.
 | `axis-background` | Date strip background | Behind the dates along the top (to scale only). Unset, it follows `header-background`. |
 | `now-color`       | Today line            | The line for today (to scale only). Unset, it follows `today-color`. |
 
-**Background**, in every view: a color, a picture and a grid, one over the other.
+**Background**, in every view: a color, a picture and a grid, one over the other, behind the calendar or timeline itself. The block's title and toolbar stay outside them.
 
 | Line              | Setting          | What it does                                              |
 |-------------------|------------------|-----------------------------------------------------------|
-| `background`      | Background color | Behind the whole block, and what a faded picture fades into. |
+| `background`      | Background color | Behind the calendar or timeline, and what a faded picture fades into. |
 | `picture`         | Picture          | A picture from the vault, by its path or a `[[link]]`: a map, parchment, a painting. |
 | `picture-fit`     | Picture fit      | `fill` (the default, cropping its edges), `fit` (whole) or `tile` (repeated). |
 | `picture-fade`    | Picture fade     | 0 to 95: how far it fades, so text over it reads.          |

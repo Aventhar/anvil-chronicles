@@ -137,16 +137,13 @@ export class ChronicleBlock extends MarkdownRenderChild {
 		const look = this.look();
 		root.setCssProps(lookVariables(this.host.look(), look, this.options.compact ? COMPACT_KEYS : undefined));
 		const vault = this.host.look();
-		if (look["border-color"] ?? vault["border-color"]) root.addClass("has-border");
-		// A picture and a grid behind it, not in the sidebar's small calendar.
+		const border = look["border-color"] ?? vault["border-color"];
+		if (border) root.addClass("has-border");
+		if (border ?? look.padding ?? vault.padding) root.addClass("has-frame");
+		// A picture and a grid, not in the sidebar's small calendar.
 		const picture = this.options.compact ? null : this.pictureUrl(look.picture ?? vault.picture);
-		if (picture) {
-			root.setCssProps({ "--ac-picture": `url("${picture.replace(/["\\]/g, "\\$&")}")` });
-			root.addClass("has-picture");
-		}
 		const pattern = !this.options.compact && patternOf(vault, look) !== null;
-		if (pattern) root.addClass("has-pattern");
-		if (look.background ?? vault.background ?? look.padding ?? vault.padding ?? (picture || pattern || undefined)) root.addClass("has-frame");
+		const backed = Boolean(picture || pattern || (!this.options.compact && (look.background ?? vault.background)));
 		// A strip with the title and the toolbar, above or below; in the sidebar, the title alone.
 		const strip = this.options.compact ? null : root.createDiv({ cls: "ac-strip" });
 		if (this.spec.title) (strip ?? root).createDiv({ cls: "ac-block-title", text: this.spec.title });
@@ -178,22 +175,31 @@ export class ChronicleBlock extends MarkdownRenderChild {
 		if (this.focus === null) this.focus = this.startDay(calendar, events);
 		if (this.options.switcher) this.switcher(root);
 		this.fillToolbar(calendar);
+		// The view itself, with the background color, picture and grid behind it alone:
+		// not behind the title, the toolbar or the block's frame.
+		const stage = root.createDiv({ cls: "ac-stage" });
+		if (backed) stage.addClass("has-back");
+		if (picture) {
+			stage.setCssProps({ "--ac-picture": `url("${picture.replace(/["\\]/g, "\\$&")}")` });
+			stage.addClass("has-picture");
+		}
+		if (pattern) stage.addClass("has-pattern");
 		// Day, month and year show each time a repeating event falls, and the holidays.
 		const each = (from: number, to: number): ChronicleEvent[] => occurrencesBetween(calendar, events, from, to, this.holidays);
 		const focus = this.focus;
-		if (this.view === "day") this.renderDay(root, calendar, each(focus, focus + 1), focus);
+		if (this.view === "day") this.renderDay(stage, calendar, each(focus, focus + 1), focus);
 		else if (this.view === "week") {
 			const span = weekSpan(calendar, focus);
-			this.renderWeek(root, calendar, each(span.start, span.end), span);
+			this.renderWeek(stage, calendar, each(span.start, span.end), span);
 		} else if (this.view === "month") {
 			const span = pageSpan(calendar, pageOf(calendar, fromDay(calendar, focus)));
-			this.renderMonth(root, calendar, each(span.start, span.end), focus);
+			this.renderMonth(stage, calendar, each(span.start, span.end), focus);
 		} else if (this.view === "year") {
 			const year = fromDay(calendar, focus).year;
-			this.renderYear(root, calendar, each(yearStart(calendar, year), yearStart(calendar, year + 1)), focus);
+			this.renderYear(stage, calendar, each(yearStart(calendar, year), yearStart(calendar, year + 1)), focus);
 		}
-		else if (this.style === "scale") this.renderScale(root, calendar, events);
-		else this.renderTimeline(root, calendar, events);
+		else if (this.style === "scale") this.renderScale(stage, calendar, events);
+		else this.renderTimeline(stage, calendar, events);
 		this.finishToolbar(root, strip, calendar);
 	}
 
@@ -671,7 +677,8 @@ export class ChronicleBlock extends MarkdownRenderChild {
 			const b = this.tool(icon, icon, label, run);
 			if (b && before) before.before(b);
 		}
-		root.createDiv({ cls: "ac-scale-hint", text: "Drag to move; Ctrl or Cmd and scroll to zoom." });
+		// Under the view, outside its background.
+		(root.parentElement ?? root).createDiv({ cls: "ac-scale-hint", text: "Drag to move; Ctrl or Cmd and scroll to zoom." });
 
 		// Ctrl or Cmd with the wheel, or a pinch, zooms where the pointer is; sideways, moves.
 		frame.addEventListener(

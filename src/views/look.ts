@@ -151,8 +151,8 @@ export const LOOK_FIELDS: LookField[] = [
 	color("axis-background", "Timelines", "Date strip background", "Behind the dates along the top of a timeline to scale.", "the header background", "--ac-axis", ["scale"]),
 	color("now-color", "Timelines", "Today line", "The line for today on a timeline to scale.", "the Today color", "--ac-now", ["scale"]),
 
-	color("background", "Background", "Background color", "Behind the whole block.", "none", "--ac-background", ALL),
-	{ key: "picture", group: "Background", name: "Picture", desc: "A picture from the vault behind the block, such as a map or parchment.", kind: "picture", variable: "--ac-picture", theme: "none", places: ALL },
+	color("background", "Background", "Background color", "Behind the calendar or timeline itself: not the block's title and toolbar.", "none", "--ac-background", ALL),
+	{ key: "picture", group: "Background", name: "Picture", desc: "A picture from the vault behind the calendar or timeline, such as a map or parchment.", kind: "picture", variable: "--ac-picture", theme: "none", places: ALL },
 	choice("picture-fit", "Background", "Picture fit", "How the picture fills the block.", [["fill", "Fill, cropping the edges"], ["fit", "Fit, whole"], ["tile", "Tile, repeated"]], "fill"),
 	{ key: "picture-fade", group: "Background", name: "Picture fade", desc: "How far the picture fades into the background color, so text over it reads: 0 shows it as it is.", kind: "percent", variable: "--ac-picture-opacity", min: 0, max: 95, theme: "0", places: ALL },
 	choice("pattern", "Background", "Background grid", "A grid behind the block, as on an Anvil-Landmarks scene.", [["none", "None"], ["squares", "Squares"], ["hexes", "Hexes"], ["triangles", "Triangles"]], "none"),
