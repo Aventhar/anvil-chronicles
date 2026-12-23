@@ -323,7 +323,7 @@ function drawScale(ctx: ScaleContext, frame: HTMLElement, events: ChronicleEvent
 	// A name's background has room at its sides, as wide as the name needs too.
 	const namePad = (parseFloat(probeStyle.paddingLeft) || 0) + (parseFloat(probeStyle.paddingRight) || 0);
 	probe.remove();
-	const measure = frame.doc.createElement("canvas").getContext("2d");
+	const measure = createEl("canvas").getContext("2d");
 	if (measure && font) measure.font = font;
 	const nameWidth = (title: string): number => Math.ceil((measure && font ? measure.measureText(title).width : title.length * 7) + namePad);
 	const dotSize = lookNumber(ctx.vaultLook, ctx.look, "dot-size") ?? 10;

@@ -254,7 +254,9 @@ export class CalendarModal extends Modal {
 				.setName("The first day of year 1 is a")
 				.setDesc("Every other day's weekday follows from it.")
 				.addDropdown((dropdown) => {
-					this.draft.weekdays.forEach((w, i) => dropdown.addOption(String(i), w.name));
+					this.draft.weekdays.forEach((w, i) => {
+						dropdown.addOption(String(i), w.name);
+					});
 					dropdown.setValue(String(this.draft.firstWeekday)).onChange((v) => {
 						this.draft.firstWeekday = Number(v);
 						this.changed();
@@ -274,7 +276,9 @@ export class CalendarModal extends Modal {
 		this.draft.leap.forEach((rule, i) => {
 			const row = this.row(group, `${i + 1}`);
 			row.addDropdown((dropdown) => {
-				this.draft.months.forEach((m, mi) => dropdown.addOption(String(mi), m.name));
+				this.draft.months.forEach((m, mi) => {
+					dropdown.addOption(String(mi), m.name);
+				});
 				dropdown.setValue(String(rule.month)).onChange((v) => {
 					rule.month = Number(v);
 					this.changed();
@@ -535,7 +539,9 @@ export class CalendarModal extends Modal {
 				this.changed();
 			});
 			if (cls) text.inputEl.addClass(cls);
-			this.label(row, label, text.inputEl);
+			const wrap = this.label(row, label, text.inputEl);
+			// A rule takes the row's room; marked on the field, as CSS can't ask what it holds without :has.
+			if (cls === "ac-rule") wrap.addClass("has-rule");
 		});
 	}
 

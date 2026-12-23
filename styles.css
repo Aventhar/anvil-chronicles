@@ -1981,7 +1981,7 @@ button.anvil-swatch.is-unset {
 	font-size: var(--anvil-text-smaller);
 }
 
-.ac-calendar-modal .ac-field:has(input.ac-rule) {
+.ac-calendar-modal .ac-field.has-rule {
 	flex: 1 1 14em;
 }
 
