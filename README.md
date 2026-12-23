@@ -693,7 +693,8 @@ The **Chronicles** section of the Anvil sidebar follows the note you're in:
 
 A note with no date shows today in the default calendar, with a button to give the
 note today's date. Open the sidebar with **Show Anvil sidebar** from the command
-palette, or the anvil icon in the ribbon.
+palette, or the anvil icon in the ribbon. The gear at the right of the **Chronicles**
+heading opens Anvil-Chronicles' settings.
 
 ## Settings
 

@@ -122,7 +122,7 @@ export class BlockEditorView extends ItemView {
 		const next = state as Partial<EditorTarget> | null;
 		if (typeof next?.note === "string") {
 			const target = { note: next.note, index: Number.isInteger(next.index) ? Number(next.index) : 0 };
-			if (!this.target || this.target.note !== target.note || this.target.index !== target.index) await this.open(target);
+			if (!this.target || this.target.note !== target.note || this.target.index !== target.index) await this.edit(target);
 		}
 		await super.setState(state, result);
 	}
@@ -144,8 +144,11 @@ export class BlockEditorView extends ItemView {
 		this.contentEl.empty();
 	}
 
-	/** Opens the editor on a block, with changes kept from a tab that closed with them. */
-	private async open(target: EditorTarget): Promise<void> {
+	/**
+	 * Opens the editor on a block, with changes kept from a tab that closed with them.
+	 * Not named open: that's the View's own, which puts the view in its tab.
+	 */
+	private async edit(target: EditorTarget): Promise<void> {
 		this.clear();
 		this.target = target;
 		const restore = this.plugin.takeEditorRestore();
