@@ -26,8 +26,8 @@ Gregorian calendar too, so real history works the same way.
 </tr>
 </table>
 
-> **Status: beta.** Install it with BRAT for now. Calendars and timelines come first;
-> journals, quest lists and a moving "today" for stories come after.
+> **Coming later:** journals, quest lists and a moving "today", for the stories you
+> set in your worlds.
 
 ## Contents
 
@@ -68,13 +68,43 @@ Gregorian calendar too, so real history works the same way.
 
 ## Installing
 
-Anvil-Chronicles is in beta and isn't in **Settings → Community plugins** yet. Install
-it with [BRAT](https://github.com/TfTHacker/obsidian42-brat): add the beta plugin
-`Aventhar/anvil-chronicles`. Or install it by hand: copy `main.js`, `manifest.json` and
-`styles.css` from the [latest release](https://github.com/Aventhar/anvil-chronicles/releases)
-into `.obsidian/plugins/anvil-chronicles/` in your vault, then turn it on.
+### From Community plugins
 
-Requires Obsidian 1.14.0 or later. Works on desktop, phones and tablets.
+1. Open **Settings → Community plugins**. If asked, turn off Restricted mode.
+2. Select **Browse** and search for **Anvil-Chronicles**.
+3. Select **Install**, then **Enable**.
+
+Updates arrive the same way as for any community plugin: **Settings → Community
+plugins → Check for updates**.
+
+### With BRAT
+
+Use BRAT only if you want to try a version before it reaches the community list. BRAT
+installs plugins straight from GitHub.
+
+1. In **Settings → Community plugins → Browse**, search for **BRAT**, then install and
+   enable it.
+2. Open **Settings → BRAT** and select **Add beta plugin**.
+3. Type `Aventhar/anvil-chronicles` and select **Add plugin**.
+4. In **Settings → Community plugins**, make sure **Anvil-Chronicles** is turned on.
+
+BRAT keeps the plugin up to date for you, pre-releases included.
+
+### By hand
+
+1. Open the [latest release](https://github.com/Aventhar/anvil-chronicles/releases/latest)
+   on GitHub.
+2. Download three files: `main.js`, `manifest.json` and `styles.css`.
+3. In your vault, open the hidden `.obsidian` folder, then `plugins`. Make a folder
+   called `anvil-chronicles` there and put the three files in it.
+4. Restart Obsidian, or open **Settings → Community plugins** and select the reload
+   button.
+5. Turn on **Anvil-Chronicles** in the list.
+
+### Requirements
+
+- Obsidian 1.14.0 or later.
+- Works on desktop (Windows, macOS, Linux) and on phones and tablets.
 
 ## Getting started
 
@@ -159,6 +189,9 @@ with changes not saved asks first. In order:
 - **Festivals.** Turn on a month's festival switch to make it days that belong to no
   week, such as a midwinter feast. The weekday doesn't move through them. A month view
   shows them in a strip of their own, after the month before them.
+
+  ![A month of an invented calendar with a festival: the days of Reaping, then Lanternfall in a strip of its own below them with the event that falls on it](docs/festival-month.jpg)
+
 - **Leap years.** A rule adds days to a month every few years. A year gets them when the
   year, less the **Offset**, divides by **Every**. It doesn't when it also divides by
   **Skip**, unless it also divides by **Keep**. The Gregorian rule is every 4, skip
@@ -206,6 +239,8 @@ To set it up, change each calendar and, under **World**, give them the same worl
 The first needs nothing more. For each of the others, choose a calendar under **Lines up
 with** and give one **Same day** in both: "1 Ebb 1 TC is 1 Thawmoot 600 AF". Any two
 calendars of the world then convert, though you only lined each up with one.
+
+![A month of the sailors' calendar of the same world: the siege and the relief fleet from the court's calendar, on the days they fall in the sailors' count](docs/second-calendar.jpg)
 
 A repeating event repeats by its own calendar's months and years, wherever it's shown.
 A month or a year of one calendar becomes the days it covers in another. Moons are a
@@ -265,6 +300,8 @@ anv-repeat: every year
 Day, month and year views show it each time it falls, and for one that repeats in
 years, how many it's been: "every year · 32nd". A timeline shows it once, on its own
 date. An event that lasts, with an `anv-end`, lasts as long each time.
+
+![A year of an invented calendar in gold: the queen's birthday, the Harbor Fair that comes every third year and the year's other events marked, its festival days named below their months](docs/year-of-holidays.jpg)
 
 A note's date is where its repeats start: nothing shows before it.
 
@@ -344,14 +381,18 @@ part of. Use the arrows to step through days. Select the date to see its whole m
 part of. Festival days that fall in the week, or right after its last day, are shown
 with it, in a column of their own. Use the arrows to step through weeks. Select the
 dates at the top to see the whole month, or a day's number to see that day. A calendar
-without weeks shows seven days at a time.
+without weeks shows seven days at a time. On a phone, or anywhere narrow, the days stack,
+each with its weekday's name.
+
+![A week of six days in dark green: each day with both moons' phases in words and the events it's part of](docs/week-of-the-muster.jpg)
 
 ### A month
 
 `view: month` shows a month as weeks, each day with its moons and events. Events that
 last several days are marked with a bar. Use the arrows to step through months, and
 **Today** to go back to today. Select a day's number to see that day, or the month's
-name to see its whole year.
+name to see its whole year. On a phone, or anywhere narrow, each day shows its events
+as short bars in their colors; select the day to see their names.
 
 ### A year
 
@@ -374,6 +415,14 @@ a bar as long as it lasted, under an axis of years, months or days. (Blocks from
 - Drag these buttons onto each other to put them in the order you like, or
   right-click one for **Move left**, **Move right** and **Reset toolbar order**. Every
   timeline follows the same order.
+
+With `event-names: hover`, events pack closer and a name shows only when its dot or
+bar is pointed at, with its date below it. With `scale-direction: down`, time runs down
+the page.
+
+![Three years to scale on a light grid with the names hidden: one event pointed at shows its name and dates](docs/names-on-hover.jpg)
+
+<img src="docs/timeline-running-down.jpg" width="520" alt="One year to scale with time running down the page: the months in a strip at the left, the events' diamonds, bars and names beside them">
 
 Add `from:` and `to:` to either style to show only part of history:
 

@@ -664,6 +664,8 @@ button.anvil-swatch.is-unset {
  */
 .anvil-chronicles .ac-stage {
 	position: relative;
+	/* Its width decides how the days lay out: see "Narrow" below. */
+	container: ac-stage / inline-size;
 	background: var(--ac-background, none);
 	border-radius: var(--anvil-radius-m);
 }
@@ -804,8 +806,14 @@ button.anvil-swatch.is-unset {
 	margin-bottom: var(--anvil-space-4);
 }
 
+.anvil-chronicles .ac-head .ac-nav {
+	flex: none;
+}
+
 .anvil-chronicles .ac-title {
 	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
 	color: var(--ac-heading, inherit);
 	text-align: center;
 	font-size: var(--ac-heading-size, var(--anvil-text-medium));
@@ -813,7 +821,9 @@ button.anvil-swatch.is-unset {
 }
 
 .anvil-chronicles button.ac-title {
+	height: auto;
 	padding: 0;
+	white-space: normal;
 	background: none;
 	box-shadow: none;
 	color: var(--ac-heading, inherit);
@@ -853,6 +863,78 @@ button.anvil-swatch.is-unset {
 
 .anvil-chronicles .ac-week-day .ac-day-events li {
 	white-space: normal;
+}
+
+/* A day's weekday, shown only where the days stack. */
+.anvil-chronicles .ac-week-dayname {
+	display: none;
+	color: var(--ac-weekday, var(--anvil-muted));
+}
+
+/*
+ * Narrow, as on a phone. A month's days show their events as bars in their colors,
+ * with their names in the day's tooltip and its day view; a week's days stack, each
+ * with its weekday. The sidebar's small month has its own layout.
+ */
+@container ac-stage (width < 500px) {
+	.anvil-chronicles.ac-month:not(.ac-compact) .ac-day {
+		min-height: 3.4em;
+		padding: var(--anvil-space-1);
+	}
+
+	.anvil-chronicles.ac-month:not(.ac-compact) .ac-day-top {
+		flex-direction: column;
+		align-items: center;
+		gap: 2px;
+	}
+
+	.anvil-chronicles.ac-month:not(.ac-compact) .ac-day-events {
+		gap: 2px;
+		margin-top: var(--anvil-space-1);
+	}
+
+	.anvil-chronicles.ac-month:not(.ac-compact) .ac-day-events li {
+		height: 4px;
+		padding: 0;
+		border: none;
+		border-radius: 2px;
+		background-color: var(--ac-event);
+		font-size: 0;
+	}
+
+	.anvil-chronicles.ac-month:not(.ac-compact) button.ac-more {
+		display: none;
+	}
+
+	.anvil-chronicles.ac-month:not(.ac-compact) .ac-weekday {
+		padding: var(--anvil-space-1) 0;
+		overflow: hidden;
+		white-space: nowrap;
+	}
+
+	.anvil-chronicles.ac-week .ac-week-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.anvil-chronicles.ac-week .ac-week-grid .ac-weekday {
+		display: none;
+	}
+
+	.anvil-chronicles.ac-week .ac-week-day {
+		min-height: 0;
+	}
+
+	.anvil-chronicles.ac-week .ac-week-day .ac-day-top {
+		justify-content: flex-start;
+	}
+
+	.anvil-chronicles.ac-week .ac-week-dayname {
+		display: inline;
+	}
+
+	.anvil-chronicles.ac-week .ac-week-day .ac-moons {
+		margin-inline-start: auto;
+	}
 }
 
 /* ------------------------------------------------------------------- month -- */
@@ -2100,12 +2182,35 @@ button.anvil-swatch.is-unset {
 	padding: var(--anvil-space-5);
 }
 
+.ac-editor-host {
+	container: ac-editor / inline-size;
+}
+
 .ac-editor-host .ac-editor {
 	display: grid;
 	flex: 1 1 auto;
 	grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
 	gap: var(--anvil-space-5);
 	min-height: 0;
+}
+
+/* Narrow, as on a phone: the block on top, the list and the pane below it, each scrolling. */
+@container ac-editor (width < 720px) {
+	.ac-editor-host .ac-editor {
+		grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--anvil-space-3);
+	}
+
+	.ac-editor-host .ac-editor-preview {
+		order: -1;
+	}
+
+	.ac-editor-host .ac-editor-tree,
+	.ac-editor-host .ac-editor-pane,
+	.ac-editor-host .ac-editor-preview {
+		padding: var(--anvil-space-3);
+	}
 }
 
 .ac-editor-host .ac-editor-side {

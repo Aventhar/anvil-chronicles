@@ -7,6 +7,7 @@
  * block's, kept while the note is open.
  */
 
+import { Platform } from "obsidian";
 import { todayIn } from "../calendar/dates";
 import type { ChronicleEvent } from "../events/events";
 import { AxisPlace, crossLayout, packRows, ticksFor } from "./scale";
@@ -111,10 +112,17 @@ export function renderScale(ctx: ScaleContext, root: HTMLElement, events: Chroni
 		if (b && before) before.before(b);
 	}
 	// Under the view, outside its background.
+	// On phones and tablets a finger moves a timeline sideways, but scrolls the page past one that runs down.
+	const touch = Platform.isMobile;
 	const way = down ? "up or down (with a mouse; Shift and scroll)" : "sideways";
-	const hint = ctx.edit
-		? `Drag an event to move it, or its bar's end to change how long it lasts; double-click to add one. Drag elsewhere ${way} to move along; Ctrl or Cmd and scroll to zoom.`
-		: `Drag ${way} to move; Ctrl or Cmd and scroll to zoom.`;
+	const zooming = touch ? (down ? "use the buttons to zoom" : "pinch or use the buttons to zoom") : "Ctrl or Cmd and scroll to zoom";
+	let hint: string;
+	if (ctx.edit) {
+		const along = touch && down ? "" : `Drag elsewhere ${way} to move along; `;
+		const then = along ? zooming : zooming.charAt(0).toUpperCase() + zooming.slice(1);
+		hint = `Drag an event to move it, or its bar's end to change how long it lasts; double-click to add one. ${along}${then}.`;
+	} else if (touch && down) hint = "Use the buttons to zoom.";
+	else hint = `Drag ${way} to move; ${zooming}.`;
 	(root.parentElement ?? root).createDiv({ cls: "ac-scale-hint", text: hint });
 	const edit = ctx.edit;
 	if (edit) {
@@ -148,6 +156,51 @@ export function renderScale(ctx: ScaleContext, root: HTMLElement, events: Chroni
 		},
 		{ passive: false }
 	);
+	// Two fingers pinched together or apart zoom it about the point between them, across.
+	// Down, fingers scroll the page past it.
+	const touches = new Map<number, number>();
+	let pinch: { spread: number; window: ScaleWindow; at: number } | null = null;
+	// Set once a pinch starts, until the next touch: a finger left on it doesn't drag it then.
+	let pinched = false;
+	let pinchQueued = 0;
+	const spread = (): number => {
+		const [a = 0, b = 0] = [...touches.values()];
+		return Math.max(Math.abs(a - b), 1);
+	};
+	if (!down) {
+		frame.addEventListener("pointerdown", (evt) => {
+			if (evt.pointerType !== "touch") return;
+			if (!touches.size) pinched = false;
+			touches.set(evt.pointerId, evt.clientX);
+			if (touches.size !== 2 || !ctx.window) return;
+			const box = frame.getBoundingClientRect();
+			const [a = 0, b = 0] = [...touches.values()];
+			pinch = { spread: spread(), window: ctx.window, at: box.width ? ((a + b) / 2 - box.left) / box.width : 0.5 };
+			pinched = true;
+			frame.removeClass("is-dragging");
+		});
+		frame.addEventListener("pointermove", (evt) => {
+			if (!touches.has(evt.pointerId)) return;
+			touches.set(evt.pointerId, evt.clientX);
+			if (!pinch || touches.size < 2) return;
+			const { window: w, at } = pinch;
+			const span = clampSpan(w.end - w.start, pinch.spread / spread(), fit.end - fit.start);
+			const center = w.start + (w.end - w.start) * at;
+			ctx.window = { start: center - span * at, end: center + span * (1 - at) };
+			if (pinchQueued) return;
+			pinchQueued = frame.win.requestAnimationFrame(() => {
+				pinchQueued = 0;
+				draw();
+			});
+		});
+		const lift = (evt: PointerEvent): void => {
+			touches.delete(evt.pointerId);
+			if (touches.size < 2) pinch = null;
+		};
+		frame.addEventListener("pointerup", lift);
+		frame.addEventListener("pointercancel", lift);
+	}
+
 	// Dragged anywhere but on a link; in the block editor, an event dragged moves it.
 	frame.addEventListener("pointerdown", (evt) => {
 		if (evt.button !== 0) return;
@@ -165,6 +218,7 @@ export function renderScale(ctx: ScaleContext, root: HTMLElement, events: Chroni
 		frame.addClass("is-dragging");
 		let queued = 0;
 		const move = (e: PointerEvent): void => {
+			if (pinched) return;
 			const by = ((start - (down ? e.clientY : e.clientX)) / length) * (startWindow.end - startWindow.start);
 			ctx.window = { start: startWindow.start + by, end: startWindow.end + by };
 			if (queued) return;
@@ -176,7 +230,7 @@ export function renderScale(ctx: ScaleContext, root: HTMLElement, events: Chroni
 		const stop = (e: PointerEvent): void => {
 			frame.removeEventListener("pointermove", move);
 			frame.removeClass("is-dragging");
-			if (e.type !== "pointerup" || Math.abs((down ? e.clientY : e.clientX) - start) >= DRAG_SLOP) return;
+			if (pinched || e.type !== "pointerup" || Math.abs((down ? e.clientY : e.clientX) - start) >= DRAG_SLOP) return;
 			const pinned = pressed && frame.dataset.pinned !== pressed ? pressed : "";
 			if (pinned === (frame.dataset.pinned ?? "")) return;
 			frame.dataset.pinned = pinned;
@@ -264,11 +318,14 @@ function drawScale(ctx: ScaleContext, frame: HTMLElement, events: ChronicleEvent
 	const probe = frame.createDiv({ cls: "ac-scale-label ac-scale-probe" });
 	const probeLink = probe.createEl("a", { cls: "internal-link ac-link", text: "Hg" });
 	const textHeight = Math.ceil(probeLink.getBoundingClientRect().height || 18);
-	const font = frame.win.getComputedStyle(probeLink).font;
+	const probeStyle = frame.win.getComputedStyle(probeLink);
+	const font = probeStyle.font;
+	// A name's background has room at its sides, as wide as the name needs too.
+	const namePad = (parseFloat(probeStyle.paddingLeft) || 0) + (parseFloat(probeStyle.paddingRight) || 0);
 	probe.remove();
 	const measure = frame.doc.createElement("canvas").getContext("2d");
 	if (measure && font) measure.font = font;
-	const nameWidth = (title: string): number => Math.ceil(measure && font ? measure.measureText(title).width : title.length * 7);
+	const nameWidth = (title: string): number => Math.ceil((measure && font ? measure.measureText(title).width : title.length * 7) + namePad);
 	const dotSize = lookNumber(ctx.vaultLook, ctx.look, "dot-size") ?? 10;
 	const line = lookNumber(ctx.vaultLook, ctx.look, "line-width") ?? 1;
 

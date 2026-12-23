@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: How it works
+    url: https://github.com/Aventhar/anvil-chronicles#contents
+    about: The user manual covers every feature, with sample calendars and timelines to try.
+  - name: Help with Obsidian itself
+    url: https://forum.obsidian.md
+    about: Questions about Obsidian rather than Anvil-Chronicles.

@@ -1,0 +1,97 @@
+name: Bug report
+description: Something in Anvil-Chronicles doesn't work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. The more of the form you fill in, the quicker it can be fixed.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where?
+      options:
+        - Calendars (months, weeks, eras, moons, holidays)
+        - Calendars of one world, converting dates
+        - Dating notes, repeating events
+        - Day, week, month or year views
+        - Timelines (listed or to scale)
+        - The block editor, or styling blocks
+        - Windows (show:), tabs and the Anvil sidebar
+        - Settings, samples, or more than one area
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected to see instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: The steps, from a vault someone else could start from. The samples are ideal.
+      placeholder: |
+        1. Install the samples and open Timelines of the Reach
+        2. Zoom the twelve centuries timeline in to single years
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Anvil-Chronicles version
+      description: Settings → Community plugins, under Anvil-Chronicles.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: obsidian-version
+    attributes:
+      label: Obsidian version
+      description: Settings → General.
+      placeholder: "1.16.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Device
+      options:
+        - macOS
+        - Windows
+        - Linux
+        - iPhone or iPad
+        - Android
+    validations:
+      required: true
+  - type: input
+    id: other-anvil
+    attributes:
+      label: Other Anvil plugins installed
+      description: Anvil-Tools, Anvil-Layouts or Anvil-Landmarks, for example, with their versions. Leave empty if none.
+  - type: textarea
+    id: block
+    attributes:
+      label: The block
+      description: The anvil-chronicles block from the note, if it's about one block. Please leave out anything private.
+      render: yaml
+  - type: textarea
+    id: calendar
+    attributes:
+      label: The calendar
+      description: If it's about a calendar, its name, or its file from the Calendars folder (or from Export). Please leave out anything private.
+      render: json
+  - type: textarea
+    id: console
+    attributes:
+      label: Errors in the console
+      description: On desktop, View → Toggle Developer Tools → Console. Paste any red lines mentioning Anvil-Chronicles.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Screenshots, a note's date properties, or settings that might matter. Please leave out anything private.

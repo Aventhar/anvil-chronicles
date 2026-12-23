@@ -109,6 +109,10 @@ export function renderWeek(ctx: DrawContext, root: HTMLElement, events: Chronicl
 		// The month's name where it starts, and on the week's first day.
 		const name = month.festival && monthLength(calendar, date.year, date.month) === 1 ? month.name : date.day === 1 || day === start ? `${date.day} ${month.short ?? month.name}` : undefined;
 		dayCell(ctx, cell, day, daily, today, name, Infinity);
+		// Its weekday's name, shown where the days stack, as on a phone, and the heads above them are hidden.
+		const weekday = weekdayOf(calendar, day);
+		const top = cell.querySelector<HTMLElement>(".ac-day-top");
+		if (weekday !== null && top) top.prepend(top.createSpan({ cls: "ac-week-dayname", text: calendar.weekdays[weekday].name }));
 	}
 }
 

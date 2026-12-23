@@ -148,7 +148,9 @@ export class BlockEditor extends Component {
 		const mod = Platform.isMacOS ? "Cmd" : "Ctrl";
 		buttons.createDiv({
 			cls: "ac-editor-hint",
-			text: `Double-click a day to add an event. Drag one to move it, or use the arrow keys; Shift and an arrow moves its end. ${mod}+Z undoes.`,
+			text: Platform.isMobile
+				? "Double-tap a day to add an event. Drag one to move it."
+				: `Double-click a day to add an event. Drag one to move it, or use the arrow keys; Shift and an arrow moves its end. ${mod}+Z undoes.`,
 		});
 		new ButtonComponent(buttons).setButtonText("Cancel").onClick(() => this.ends.cancel());
 		new ButtonComponent(buttons)
@@ -168,6 +170,22 @@ export class BlockEditor extends Component {
 		if (this.options.shown) this.block.showAsWas(this.options.shown);
 		this.drawTree();
 		this.drawPane();
+
+		// Calendars and events read after it opened, as in a tab Obsidian brings back at
+		// startup, or changed since: the list and the pane follow, but not while typed in.
+		const { host } = this.options;
+		const typing = (part: HTMLElement | null): boolean => Boolean(part?.contains(part.doc.activeElement));
+		this.register(
+			host.calendars.onChange(() => {
+				if (!typing(this.treeEl)) this.drawTree();
+				if (!typing(this.paneEl)) this.drawPane();
+			})
+		);
+		this.register(
+			host.events.onChange(() => {
+				if (!typing(this.treeEl)) this.drawTree();
+			})
+		);
 
 		// The arrow keys move the event that has the keyboard's focus in the block.
 		this.registerDomEvent(preview, "keydown", (evt) => this.moveByKey(evt));
