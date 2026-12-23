@@ -2,6 +2,7 @@
 tags:
   - reach/people
 anv-calendar: Reckoning of the Reach
+anv-color: "#c2577a"
 anv-date: 3 Seedwake 1009 AF
 anv-repeat: every year
 ---

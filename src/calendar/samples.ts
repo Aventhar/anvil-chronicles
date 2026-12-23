@@ -87,8 +87,8 @@ export const REACH = {
 		{ name: "After the Founding", short: "AF", start: 1 },
 	],
 	moons: [
-		{ name: "Varn", cycle: 32, shift: 3, color: "#d9d2bd" },
-		{ name: "Sella", cycle: 11.5, shift: 0, color: "#9fb7c9" },
+		{ name: "Varn", cycle: 32, shift: 3, color: "#d9d2bd", size: 16 },
+		{ name: "Sella", cycle: 11.5, shift: 0, color: "#9fb7c9", size: 11 },
 	],
 	// Holidays by rule: a day of a month, a weekday, a moon, and one every seven years.
 	holidays: [
@@ -120,8 +120,8 @@ export const SAILORS = {
 	leap: [],
 	eras: [{ name: "Tide Count", short: "TC", start: 1 }],
 	moons: [
-		{ name: "Varn", cycle: 32, shift: 3 - 218185, color: "#d9d2bd" },
-		{ name: "Sella", cycle: 11.5, shift: -218185, color: "#9fb7c9" },
+		{ name: "Varn", cycle: 32, shift: 3 - 218185, color: "#d9d2bd", size: 16 },
+		{ name: "Sella", cycle: 11.5, shift: -218185, color: "#9fb7c9", size: 11 },
 	],
 	hoursPerDay: 24,
 	minutesPerHour: 60,

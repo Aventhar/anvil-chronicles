@@ -2,6 +2,7 @@
 tags:
   - reach/war
 anv-calendar: Sailors' Count
+anv-color: "#e0533f"
 anv-date: 5 Spindrift 442 TC
 ---
 

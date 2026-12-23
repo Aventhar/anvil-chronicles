@@ -2,6 +2,7 @@
 tags:
   - reach/law
 anv-calendar: Reckoning of the Reach
+anv-color: "#4a78c2"
 anv-date: 14 Highsun 340 AF
 ---
 

@@ -1,7 +1,7 @@
 {
 	"id": "anvil-chronicles",
 	"name": "Anvil-Chronicles",
-	"version": "0.7.1",
+	"version": "0.7.2",
 	"minAppVersion": "1.14.0",
 	"description": "Calendars for the worlds you build, with your own months, weeks, eras and moons, and timelines of the events in your notes.",
 	"author": "Aventhar",

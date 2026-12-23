@@ -1,127 +1,64 @@
-# The Reach
-
-A small invented history, to show what Anvil-Chronicles does. Every event below is a note in **History of the Reach**, dated in the **Reckoning of the Reach** with three properties:
+A small invented history, to show what Anvil-Chronicles can do. Every event here is a note in **History of the Reach**, dated in the **Reckoning of the Reach** with a few properties:
 
 ```yaml
 anv-calendar: Reckoning of the Reach
 anv-date: 12 Emberwane 1039 AF
 anv-end: 20 Emberwane 1039 AF
+anv-color: "#9b5d93"
 ```
 
-The Reckoning has twelve months of thirty days, four one-day festivals outside the week, a six-day week, two moons (Varn and Sella), and two eras: before and after the Founding of Port Halloway. Open it in **Settings → Anvil-Chronicles → Calendars** to see how it's made.
+Select any event to open its note. Change a note's date, and every calendar and timeline here follows. `anv-color` colors an event wherever it's drawn: wars are red, festivals gold, trade teal.
 
-Select any event to open its note. Change a note's date, and every calendar and timeline here follows.
+## The chronicle
 
-## The whole history
+Every event in the Reach, on parchment in a gilded frame: both pictures are in **Pictures**. Point at the block and select the pencil to see each of its settings in the block editor.
 
 ```anvil-chronicles
 view: timeline
 calendar: Reckoning of the Reach
 folder: Anvil-Chronicles Examples/History of the Reach
-title: From the Old Kings to the Envoy
+title: The Chronicle of the Reach
+timeline-layout: alternate
+date-place: above
+list-spacing: 18
+font: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif
+heading-font: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif
+heading-case: small-caps
+heading-size: 26
+event-weight: bold
+text-color: #3b2a17
+muted-color: #6b5438
+date-color: #8a5a2b
+heading-color: #f3dc9a
+strip-background: #3a2410
+picture: Anvil-Chronicles Examples/Pictures/Parchment.svg
+picture-fit: fill
+card-background: rgba(255, 248, 228, 0.72)
+card-border: #c79a45
+line-color: #8a5a2b
+line-width: 5
+line-style: double
+line-gap: 14
+dot-shape: diamond
+dot-fill: filled
+dot-size: 16
+dot-border-color: #3a2410
+dot-border-width: 2
+frame-picture: Anvil-Chronicles Examples/Pictures/Gilded frame.svg
+frame-slice: 40
+frame-repeat: stretch
+border-width: 34
+padding: 0
+radius: 0
+shadow: strong
 ```
 
-## To scale
+## More to see
 
-Drag it sideways, and zoom with the buttons, or Ctrl (or Cmd) and the scroll wheel.
+- [[Timelines of the Reach]]: the wars in red, twelve centuries to scale, names that show when pointed at, and time running down the page.
+- [[Calendars of the Reach]]: a year of the siege, a month of tiles with its moons, the week of the Spring Muster, a festival month and a single day.
+- [[Two calendars, one world]]: the sailors' own calendar, showing the Reckoning's events on its days.
+- [[Birthdays, fairs and holidays]]: events that repeat, and holidays with no note behind them.
+- [[Siege of Hollow Keep]]: an event note that shows a block from another note with `show:`, without copying it.
 
-```anvil-chronicles
-view: timeline
-timeline: scale
-calendar: Reckoning of the Reach
-folder: Anvil-Chronicles Examples/History of the Reach
-```
-
-## The wars
-
-Only notes tagged `#reach/war`.
-
-```anvil-chronicles
-view: timeline
-calendar: Reckoning of the Reach
-folder: Anvil-Chronicles Examples/History of the Reach
-tag: reach/war
-```
-
-## A year: 1041 AF
-
-The year of the siege. Days with events are marked; select one to see it.
-
-```anvil-chronicles
-view: year
-calendar: Reckoning of the Reach
-folder: Anvil-Chronicles Examples/History of the Reach
-date: 1041 AF
-```
-
-## A month with a festival: Reaping 1041 AF
-
-Lanternfall, a festival day outside the week, follows Reaping.
-
-```anvil-chronicles
-view: month
-calendar: Reckoning of the Reach
-folder: Anvil-Chronicles Examples/History of the Reach
-date: Reaping 1041 AF
-```
-
-## A week, in a style of its own
-
-The week of the Spring Muster. A block can set how it looks with lines of its own: point at it and select the pencil to change them without typing. What a block leaves out follows **Settings → Anvil-Chronicles → Style**.
-
-```anvil-chronicles
-view: week
-calendar: Reckoning of the Reach
-folder: Anvil-Chronicles Examples/History of the Reach
-date: 10 Thawmoot 1042 AF
-heading-color: #c8873a
-event-color: #c8873a
-header-background: rgba(200, 135, 58, 0.15)
-cell-height: 120
-border-color: #c8873a
-radius: 8
-```
-
-## Two calendars of one world
-
-The Reach's sailors keep a calendar of their own, the **Sailors' Count**: thirteen months of 28 days and a seven-day week, counted from 1 Thawmoot 600 AF. Both calendars are in the world **The Reach**, so each shows the other's events on its own days. **The Black Tide** is dated in the Sailors' Count, 5 Spindrift 442 TC, yet the Reckoning's timelines above show it in Hollowmere 1041 AF, in the middle of the siege. Here's the siege's month in the sailors' calendar:
-
-```anvil-chronicles
-view: month
-calendar: Sailors' Count
-folder: Anvil-Chronicles Examples/History of the Reach
-date: Spindrift 442 TC
-```
-
-To convert any date, use **Convert date** from the command palette. The Anvil sidebar shows a note's date in every calendar of its world.
-
-## This month
-
-The calendar's today is 1 Thawmoot 1042 AF. Use the arrows to step through the months.
-
-```anvil-chronicles
-view: month
-calendar: Reckoning of the Reach
-folder: Anvil-Chronicles Examples/History of the Reach
-```
-
-## Birthdays, fairs and holidays
-
-A note can repeat. **Birth of Queen Aldis** has `anv-repeat: every year`, so each Seedwake shows her birthday, with how many years it's been. **The Harbor Fair** repeats `every 3 years`. A timeline shows each of them once, on its own date.
-
-The Reckoning also keeps holidays of its own, with no note behind them: Founding Day (1 Thawmoot), Muster Day (2nd Marketday of Thawmoot), Varn's Vigil (first full Varn of the year) and the Grand Moot (Turning, every 7 years from 1036). They're in **Settings → Anvil-Chronicles → Calendars**, under Holidays.
-
-```anvil-chronicles
-view: year
-calendar: Reckoning of the Reach
-folder: Anvil-Chronicles Examples/History of the Reach
-date: 1042 AF
-```
-
-## Today
-
-```anvil-chronicles
-view: day
-calendar: Reckoning of the Reach
-folder: Anvil-Chronicles Examples/History of the Reach
-```
+The Reckoning has twelve months of thirty days, four one-day festivals outside the week, a six-day week, two moons (Varn and Sella) and two eras: before and after the Founding of Port Halloway. Its today is 1 Thawmoot 1042 AF. Open it in **Settings → Anvil-Chronicles → Calendars** to see how it's made.

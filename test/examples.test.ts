@@ -24,8 +24,9 @@ function frontmatter(text: string): Record<string, unknown> {
 }
 
 describe("the samples", () => {
-	it("are the guide and twenty events", () => {
-		expect(files.filter(([path]) => path.includes("/History of the Reach/"))).toHaveLength(20);
+	it("are the guide, its showcase notes, pictures and thirty-two events", () => {
+		expect(files.filter(([path]) => path.includes("/History of the Reach/"))).toHaveLength(32);
+		expect(files.filter(([path]) => path.endsWith(".svg"))).toHaveLength(2);
 		expect(files.some(([path]) => path === `${EXAMPLES_ROOT}/The Reach.md`)).toBe(true);
 		expect(reach.name).toBe(EXAMPLES_CALENDAR);
 	});
@@ -51,11 +52,26 @@ describe("the samples", () => {
 		expect(on(1043)).toContain("Grand Moot: Turning 1043 AF");
 	});
 
+	const blocks = files.flatMap(([path, text]) => [...text.matchAll(/```anvil-chronicles\n([\s\S]*?)```/g)].map((m) => ({ path, source: m[1] })));
+
 	it("show blocks with nothing wrong in them", () => {
-		const guide = files.find(([path]) => path.endsWith("The Reach.md"))?.[1] ?? "";
-		const blocks = [...guide.matchAll(/```anvil-chronicles\n([\s\S]*?)```/g)].map((m) => readBlockSpec(m[1]));
-		expect(blocks.length).toBeGreaterThan(5);
-		for (const spec of blocks) expect(spec.problems).toEqual([]);
+		expect(blocks.length).toBeGreaterThan(12);
+		for (const { path, source } of blocks) expect(readBlockSpec(source).problems, path).toEqual([]);
+	});
+
+	it("name pictures that come with them", () => {
+		const pictures = blocks.flatMap(({ source }) => [...source.matchAll(/^(?:picture|frame-picture): (.+)$/gm)].map((m) => m[1].trim()));
+		expect(pictures.length).toBeGreaterThan(2);
+		for (const picture of pictures) expect(files.some(([path]) => path === picture), picture).toBe(true);
+	});
+
+	it("show blocks of their own notes, by heading", () => {
+		const windows = blocks.flatMap(({ source }) => [...source.matchAll(/^show: "\[\[(.+?)#(.+?)\]\]"$/gm)].map((m) => ({ note: m[1], heading: m[2] })));
+		expect(windows.length).toBeGreaterThan(0);
+		for (const { note, heading } of windows) {
+			const text = files.find(([path]) => path.endsWith(`/${note}.md`))?.[1] ?? "";
+			expect(text, note).toContain(`## ${heading}`);
+		}
 	});
 
 	it("go in the folder chosen, their blocks pointed there", () => {

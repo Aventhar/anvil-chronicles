@@ -5,6 +5,27 @@ festivals, leap years, eras and moons can be whatever you like. Date your notes 
 calendars, and it shows them as months, years and timelines. It comes with the real-world
 Gregorian calendar too, so real history works the same way.
 
+![A timeline of an invented realm's history in a gilded frame: event cards alternate either side of a double line on parchment, each with a colored diamond, its date and its name](docs/chronicle-of-the-reach.jpg)
+
+<table>
+<tr>
+<td width="50%"><img src="docs/month-with-moons.jpg" alt="A month of an invented calendar as tiles, six days to a week, two moons' phases on every day and a moon's phase shown large"></td>
+<td width="50%"><img src="docs/year-of-the-siege.jpg" alt="A whole year of an invented calendar in crimson, the days of a siege marked and its festival days named below their months"></td>
+</tr>
+<tr>
+<td>A month with two moons. Point at a moon to see its phase.</td>
+<td>A year, with the days that have events marked.</td>
+</tr>
+<tr>
+<td><img src="docs/wars-of-the-reach.jpg" alt="A timeline of only the notes tagged as wars, on a dark red double line with square dots"></td>
+<td><img src="docs/founding-day.jpg" alt="One day on parchment: both moons' phases and the two events that day is part of"></td>
+</tr>
+<tr>
+<td>A timeline of only the notes with one tag.</td>
+<td>A day, with its moons and events.</td>
+</tr>
+</table>
+
 > **Status: beta.** Install it with BRAT for now. Calendars and timelines come first;
 > journals, quest lists and a moving "today" for stories come after.
 
@@ -75,10 +96,21 @@ Requires Obsidian 1.14.0 or later. Works on desktop, phones and tablets.
 ## Samples
 
 To see everything at once, open **Settings → Anvil-Chronicles → Samples** and select
-**Install…**. You get a small invented history: seventeen event notes in the
-Reckoning of the Reach, from the Last of the Old Kings to the Spring Muster, and a note
-called **The Reach** that shows them as timelines, a year, months and a day. The
-Reckoning of the Reach is added to your calendars if you don't have it.
+**Install…**. You get a small invented history of the Reach: thirty-two event notes,
+from the Last of the Old Kings to the Spring Tide, each colored by its kind, and notes
+that show them in every view and style:
+
+- **The Reach**: the whole chronicle, on parchment in a gilded frame.
+- **Timelines of the Reach**: the wars, twelve centuries to scale, names shown when
+  pointed at, and time running down the page.
+- **Calendars of the Reach**: a year, a month of tiles with its moons, a week, a
+  festival month and a day.
+- **Two calendars, one world**: the sailors' calendar, with the Reckoning's events.
+- **Birthdays, fairs and holidays**: events that repeat, and the calendar's holidays.
+- **Siege of Hollow Keep**: an event note showing another note's block with `show:`.
+
+The parchment and the frame are pictures in **Pictures**. The Reckoning of the Reach and
+the Sailors' Count are added to your calendars if you don't have them.
 
 They go in `Samples/Anvil-Chronicles Examples` in your Anvil folder unless you choose
 another folder.
@@ -333,6 +365,8 @@ Add `timeline: scale` to draw it across the page instead, to scale: each event a
 a bar as long as it lasted, under an axis of years, months or days. (Blocks from before
 0.6 say `style: scale`, which still works.)
 
+![Twelve centuries of an invented history to scale on a dark blue hex-dot background: dots and bars above and below a gold axis of centuries, a selected event marked with a dotted line](docs/twelve-centuries-to-scale.jpg)
+
 - Drag it sideways to move through time.
 - Zoom with the buttons above it, or hold **Ctrl** (or **⌘**) and scroll, or pinch. It
   zooms from thousands of years down to single days.
@@ -452,6 +486,8 @@ is laid over it: `view: year`, `date: 1200` or `title: The early years` shows th
 events another way, and a style setting changes only the window. Change the block
 itself in its own note: a window has no pencil. Rename or move the note and its
 windows follow it: their `show:` lines change to match.
+
+![A month of a siege in an event's own note: a window onto the year calendar of another note, shown as a month with its own title](docs/siege-month-window.jpg)
 
 ### Choosing which notes
 

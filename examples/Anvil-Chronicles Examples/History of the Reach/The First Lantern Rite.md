@@ -2,6 +2,7 @@
 tags:
   - reach/festival
 anv-calendar: Reckoning of the Reach
+anv-color: "#b8860b"
 anv-date: Lanternfall 1 AF
 ---
 

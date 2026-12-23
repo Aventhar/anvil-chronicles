@@ -1,6 +1,6 @@
 {
 	"name": "anvil-chronicles",
-	"version": "0.7.1",
+	"version": "0.7.2",
 	"description": "Calendars and timelines for the worlds you build: your own months, weeks, eras and moons, and events from your notes.",
 	"main": "main.js",
 	"scripts": {

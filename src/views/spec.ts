@@ -22,7 +22,7 @@
 
 import type { Calendar } from "../calendar/model";
 import { parseDate } from "../calendar/dates";
-import { Look, isLookKey, readLookValue } from "./look";
+import { Look, isLookKey, readLookValue, unquote } from "./look";
 
 export const BLOCK_LANGUAGE = "anvil-chronicles";
 
@@ -101,7 +101,7 @@ export function readBlockSpec(source: string): BlockSpec {
 			continue;
 		}
 		const name = line.slice(0, colon).trim().toLowerCase();
-		const value = line.slice(colon + 1).trim().replace(/^["']|["']$/g, "");
+		const value = unquote(line.slice(colon + 1));
 		// A window's link: read by show.ts.
 		if (name === "show") continue;
 		if (name === "style" && !isTimelineStyleWord(value)) {

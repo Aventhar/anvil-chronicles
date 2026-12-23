@@ -4,7 +4,7 @@ import { GREGORIAN, REACH } from "../src/calendar/samples";
 import { readEvent } from "../src/events/events";
 import { DEFAULT_PROPERTIES } from "../src/settings";
 import { EventDraft, applyDrafts, draftChanged, fieldsOf, freeTitle, newEventFolder, noteName, readDraft, shiftDate, standInPath, stretchEnd } from "../src/editor/draft";
-import { CLASS_KEYS, LOOK_FIELDS, lookClasses, lookVariables, readLookValue } from "../src/views/look";
+import { CLASS_KEYS, LOOK_FIELDS, lookClasses, lookVariables, readLookValue, unquote } from "../src/views/look";
 
 const greg = readCalendar(GREGORIAN).calendar;
 const reach = readCalendar(REACH).calendar;
@@ -89,11 +89,21 @@ describe("the new style settings", () => {
 		expect(readLookValue("timeline-layout", "Alternate")).toEqual({ value: "alternate" });
 		const vars = lookVariables({ "dot-shape": "diamond", "dot-fill": "filled" }, { "heading-case": "small-caps", "card-background": "#eee", shadow: "soft", "events-per-day": "5", "timeline-layout": "alternate" });
 		expect(vars).toMatchObject({ "--ac-dot-radius": "1px", "--ac-dot-turn": "45deg", "--ac-heading-variant": "small-caps", "--ac-heading-transform": "none", "--ac-card": "#eee", "--ac-card-pad": "8px 12px" });
-		expect(vars["--ac-dot-fill"]).toContain("--ac-dot-color");
+		// Filled dots are a class, so each takes its own event's color.
+		expect(vars["--ac-dot-fill"]).toBeUndefined();
+		expect(lookClasses({}, { "dot-fill": "filled" })).toEqual(["ac-dot-fill-filled"]);
 		expect(vars["--ac-shadow"]).toBeTruthy();
 		// Counts and classes set no variable.
 		expect(Object.keys(vars).some((k) => k.includes("events-per-day") || k.includes("timeline-layout"))).toBe(false);
 		expect(lookClasses({ moons: "hide" }, { "timeline-layout": "alternate", "cell-gap": "4" })).toEqual(["ac-moons-hide", "ac-timeline-layout-alternate", "has-cell-gap"]);
+	});
+
+	it("take off only the quotes around a whole value", () => {
+		expect(unquote('"The Reach"')).toBe("The Reach");
+		expect(unquote("'#c33'")).toBe("#c33");
+		expect(unquote('"Palatino Linotype", Palatino, serif')).toBe('"Palatino Linotype", Palatino, serif');
+		expect(unquote('"Palatino Linotype", "Book Antiqua"')).toBe('"Palatino Linotype", "Book Antiqua"');
+		expect(readLookValue("font", '"Palatino Linotype", Georgia, serif')).toEqual({ value: '"Palatino Linotype", Georgia, serif' });
 	});
 
 	it("name colors as colors, and each class choice has values CSS can take as a class", () => {

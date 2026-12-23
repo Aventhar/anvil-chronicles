@@ -2,6 +2,7 @@
 tags:
   - reach/founding
 anv-calendar: Reckoning of the Reach
+anv-color: "#4f9a55"
 anv-date: 1 Thawmoot 1 AF
 ---
 

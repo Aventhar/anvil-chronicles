@@ -245,8 +245,9 @@ function drawScale(ctx: ScaleContext, frame: HTMLElement, events: ChronicleEvent
 		const [a, b] = extent(marks[i]);
 		return marks.every((m, j) => j === i || !keep[j] || extent(m)[1] <= a || extent(m)[0] >= b);
 	};
-	// Not laid out (a PDF drawn before it's measured): every label stays.
-	const laidOut = strip.offsetWidth > 0;
+	// Not laid out (a PDF drawn before it's measured): every label stays. Down, the strip
+	// has no width of its own until it's given one below, so the frame tells.
+	const laidOut = (down ? frame.offsetWidth : strip.offsetWidth) > 0;
 	if (!laidOut) keep.fill(true);
 	for (let i = 0; i < marks.length; i++) if (!keep[i] && clear(i)) keep[i] = true;
 	marks.forEach((m, i) => {
@@ -274,12 +275,15 @@ function drawScale(ctx: ScaleContext, frame: HTMLElement, events: ChronicleEvent
 	// Each event's reach along time, its name after it, to find it a row (or a column).
 	// Every event, not only those in sight, so the timeline keeps its size as it's moved
 	// along: it changes only as it's zoomed.
-	const lead = (event: ChronicleEvent): number => (event.end ? 4 : dotSize / 2 + 6);
+	// A name sits inside its bar when it fits there, else after it, so the bar's end doesn't cross it.
+	const lead = (event: ChronicleEvent, length = Infinity, labelWidth = 0): number =>
+		event.end ? (down || length >= labelWidth + 4 ? 4 : length + 6) : dotSize / 2 + 6;
 	const reaches = events.map((event) => {
 		const start = at(event.from);
 		const end = event.end ? Math.max(at(event.to), start + 4) : start;
-		const labelWidth = nameWidth(event.title) + 8;
-		const laid: Laid = { event, start, end, labelAt: start + lead(event), flipped: false, labelWidth };
+		// A name that shows when pointed at has its date below it, and is as wide as the wider.
+		const labelWidth = Math.max(nameWidth(event.title), hidden ? nameWidth(whenText(calendar, event)) : 0) + 8;
+		const laid: Laid = { event, start, end, labelAt: start + lead(event, end - start, labelWidth), flipped: false, labelWidth };
 		// Names hidden until pointed at take no room: only the dot or the bar does.
 		if (hidden) {
 			const half = Math.max(dotSize, 4) / 2;
@@ -389,7 +393,8 @@ function drawScale(ctx: ScaleContext, frame: HTMLElement, events: ChronicleEvent
 		const el = frame.createDiv({ cls: ["ac-scale-event", event.end ? "is-span" : "is-point"] });
 		el.style.setProperty(cross, `${lane.offset + shift}px`);
 		el.style.setProperty(down ? "width" : "height", `${size}px`);
-		el.setAttr("title", `${event.title}\n${whenText(calendar, event)}`);
+		// Its name and date in a tooltip, unless they show in its popup.
+		if (!hidden) el.setAttr("title", `${event.title}\n${whenText(calendar, event)}`);
 		el.dataset.key = keyOf(event);
 		if (frame.dataset.pinned === el.dataset.key) el.addClass("is-pinned");
 		paintEvent(el, event);
@@ -428,6 +433,7 @@ function drawScale(ctx: ScaleContext, frame: HTMLElement, events: ChronicleEvent
 			label.style.setProperty("left", `${labelAt}px`);
 		}
 		eventLink(ctx, label, event);
+		if (hidden) label.createDiv({ cls: "ac-scale-when", text: whenText(calendar, event) });
 	}
 }
 

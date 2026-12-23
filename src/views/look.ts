@@ -8,6 +8,17 @@
 import { readFrameSlice } from "../kit/frames";
 import { PatternSpec, patternTile } from "./pattern";
 
+/**
+ * A block line's value without the quotes around it: only when one pair wraps it all,
+ * so a font list such as "Palatino Linotype", Georgia keeps its own.
+ */
+export function unquote(text: string): string {
+	const value = text.trim();
+	const quote = value[0];
+	if (value.length >= 2 && (quote === '"' || quote === "'") && value.endsWith(quote) && !value.slice(1, -1).includes(quote)) return value.slice(1, -1);
+	return value;
+}
+
 export type LookKind = "color" | "size" | "font" | "choice" | "percent" | "count" | "picture" | "slice";
 
 export const LOOK_KEYS = [
@@ -541,7 +552,7 @@ export const isLookKey = (key: string): key is LookKey => (LOOK_KEYS as readonly
  */
 export function readLookValue(key: LookKey, text: string): { value: string } | { problem: string } {
 	const field = fieldOf(key);
-	const value = text.trim().replace(/^["']|["']$/g, "");
+	const value = unquote(text);
 	if (!value) return { problem: `${field.name} is empty.` };
 	if (field.kind === "size") {
 		const n = Number(value.replace(/px$/i, "").trim());
@@ -623,8 +634,6 @@ export function lookVariables(vault: Look, block: Look, keys: readonly LookKey[]
 			// Down a timeline, the room beside the line is exactly this, not at least the usual.
 			vars[field.variable] = `${value}px`;
 			vars["--ac-gutter-least"] = "0px";
-		} else if (key === "dot-fill") {
-			if (value === "filled") vars["--ac-dot-fill"] = "var(--ac-dot-color, var(--ac-event))";
 		} else if (key === "shadow") {
 			const shadow = SHADOWS[value];
 			if (shadow) vars["--ac-shadow"] = shadow;
@@ -649,7 +658,11 @@ export function lookVariables(vault: Look, block: Look, keys: readonly LookKey[]
 }
 
 /** Choices drawn as a class on the block, `ac-<key>-<value>`, rather than as a variable. */
-export const CLASS_KEYS: LookKey[] = ["moons", "moon-detail", "timeline-layout", "date-place", "scale-direction", "axis-place", "event-names", "picked-line"];
+/**
+ * Keys drawn as classes on the block. `dot-fill` among them: a filled dot takes its own
+ * event's color, which a variable set on the block would fix to the block's.
+ */
+export const CLASS_KEYS: LookKey[] = ["moons", "moon-detail", "timeline-layout", "date-place", "scale-direction", "axis-place", "event-names", "picked-line", "dot-fill"];
 
 /** A block's shadow, as each choice draws it. */
 const SHADOWS: Record<string, string> = {

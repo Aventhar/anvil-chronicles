@@ -746,6 +746,15 @@ button.anvil-swatch.is-unset {
 	margin-inline-start: auto;
 }
 
+/* A strip's buttons take its title's color, so they read on the strip's own background. */
+.anvil-chronicles .ac-strip .ac-toolbar .anvil-tool {
+	color: var(--ac-heading, var(--icon-color));
+}
+
+.anvil-chronicles .ac-strip .ac-toolbar .anvil-tool.has-text {
+	color: var(--ac-heading, inherit);
+}
+
 /*
  * In Live Preview, Obsidian puts its "Edit this block" button in the block's top right
  * corner (4px in, 28px wide). A strip along the top leaves room for it at its end.
@@ -1198,7 +1207,7 @@ button.anvil-swatch.is-unset {
 	height: var(--ac-dot-px);
 	border: var(--ac-dot-border-width, min(var(--ac-line-width, 2px), var(--ac-dot-px) / 2, 6px)) solid var(--ac-dot-border, var(--ac-dot-color, var(--ac-event)));
 	border-radius: var(--ac-dot-radius, 50%);
-	background-color: var(--ac-dot-fill, var(--background-primary));
+	background-color: var(--background-primary);
 	transform: rotate(var(--ac-dot-turn, 0deg)) scale(var(--ac-dot-scale, 1));
 	content: "";
 }
@@ -1214,6 +1223,12 @@ button.anvil-swatch.is-unset {
 }
 
 /* The line on the right, the events to its left. */
+/* Filled dots: each its own event's color, set on the dot so a note's color reaches it. */
+.anvil-chronicles.ac-dot-fill-filled .ac-event::before,
+.anvil-chronicles.ac-dot-fill-filled .ac-scale-dot {
+	background-color: var(--ac-dot-color, var(--ac-event));
+}
+
 .anvil-chronicles.ac-timeline-layout-right .ac-line {
 	padding: 0 var(--ac-gutter) 0 0;
 	text-align: end;
@@ -1677,7 +1692,7 @@ button.anvil-swatch.is-unset {
 	height: var(--ac-dot-size, 10px);
 	border: var(--ac-dot-border-width, min(var(--ac-line-width, 2px), var(--ac-dot-size, 10px) / 2, 6px)) solid var(--ac-dot-border, var(--ac-dot-color, var(--ac-event)));
 	border-radius: var(--ac-dot-radius, 50%);
-	background-color: var(--ac-dot-fill, var(--background-primary));
+	background-color: var(--background-primary);
 	transform: rotate(var(--ac-dot-turn, 0deg)) scale(var(--ac-dot-scale, 1));
 }
 
@@ -1747,6 +1762,14 @@ button.anvil-swatch.is-unset {
 .anvil-chronicles .ac-scale.is-across .ac-scale-label.is-popup {
 	top: calc(var(--ac-row, 26px) / 2 - 0.8em);
 	line-height: 1.6em;
+}
+
+/* The date below a popup's name. */
+.anvil-chronicles .ac-scale-when {
+	padding-bottom: var(--anvil-space-1);
+	color: var(--ac-date, var(--anvil-muted));
+	font-size: var(--anvil-text-smaller);
+	line-height: 1.3;
 }
 
 .anvil-chronicles .ac-scale-event:hover,

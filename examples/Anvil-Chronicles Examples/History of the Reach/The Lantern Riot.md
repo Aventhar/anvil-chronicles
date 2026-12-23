@@ -2,6 +2,7 @@
 tags:
   - reach/war
 anv-calendar: Reckoning of the Reach
+anv-color: "#e0533f"
 anv-date: Lanternfall 1041 AF
 ---
 
