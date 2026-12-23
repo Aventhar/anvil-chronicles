@@ -11,7 +11,7 @@ Select any event to open its note. Change a note's date, and every calendar and 
 
 ## The chronicle
 
-Every event in the Reach, on parchment in a gilded frame: both pictures are in **Pictures**. Point at the block and select the pencil to see each of its settings in the block editor.
+Every event in the Reach, on parchment in a gilded frame: both pictures are in **Assets**. Point at the block and select the pencil to see each of its settings in the block editor.
 
 ```anvil-chronicles
 view: timeline
@@ -31,7 +31,7 @@ muted-color: #6b5438
 date-color: #8a5a2b
 heading-color: #f3dc9a
 strip-background: #3a2410
-picture: Anvil-Chronicles Examples/Pictures/Parchment.svg
+picture: Anvil-Chronicles Examples/Assets/Parchment.svg
 picture-fit: fill
 card-background: rgba(255, 248, 228, 0.72)
 card-border: #c79a45
@@ -44,7 +44,7 @@ dot-fill: filled
 dot-size: 16
 dot-border-color: #3a2410
 dot-border-width: 2
-frame-picture: Anvil-Chronicles Examples/Pictures/Gilded frame.svg
+frame-picture: Anvil-Chronicles Examples/Assets/Gilded frame.svg
 frame-slice: 40
 frame-repeat: stretch
 border-width: 34

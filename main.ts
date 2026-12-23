@@ -47,8 +47,8 @@ const PLUGIN_NAME = "Anvil-Chronicles";
 /** The block editor's own window, as large as Anvil-Landmarks' scene editor's. */
 const EDITOR_WINDOW_SIZE = { width: 1280, height: 860 };
 
-/** Where the samples went before they had a folder named for the plugin: moved with the Anvil folder too. */
-const OLD_SAMPLES_FOLDER = "Chronicles";
+/** The samples' folder in the Anvil folder's Samples, one per plugin, as before 0.7. From 0.7 to 1.0 they went in Samples/Anvil-Chronicles Examples. */
+const SAMPLES_FOLDER = "Chronicles";
 
 export default class AnvilChroniclesPlugin extends Plugin {
 	data!: ChroniclesData;
@@ -228,8 +228,8 @@ export default class AnvilChroniclesPlugin extends Plugin {
 		const samples = `${cleanAnvilFolder(root)}/${ANVIL_SUBFOLDERS.samples}`;
 		return [
 			{ name: ANVIL_SUBFOLDERS.calendars, path: calendarsFolderOf(root) },
+			{ name: `${ANVIL_SUBFOLDERS.samples}/${SAMPLES_FOLDER}`, path: `${samples}/${SAMPLES_FOLDER}` },
 			{ name: `${ANVIL_SUBFOLDERS.samples}/${EXAMPLES_ROOT}`, path: `${samples}/${EXAMPLES_ROOT}` },
-			{ name: `${ANVIL_SUBFOLDERS.samples}/${OLD_SAMPLES_FOLDER}`, path: `${samples}/${OLD_SAMPLES_FOLDER}` },
 		];
 	}
 
@@ -241,7 +241,7 @@ export default class AnvilChroniclesPlugin extends Plugin {
 
 	/** Where the samples are offered to go: their own folder in the Anvil folder's Samples. */
 	examplesFolder(): string {
-		return normalizePath(`${cleanAnvilFolder(this.data.folder)}/${ANVIL_SUBFOLDERS.samples}/${EXAMPLES_ROOT}`);
+		return normalizePath(`${cleanAnvilFolder(this.data.folder)}/${ANVIL_SUBFOLDERS.samples}/${SAMPLES_FOLDER}`);
 	}
 
 	/**

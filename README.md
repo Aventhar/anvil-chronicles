@@ -139,10 +139,10 @@ that show them in every view and style:
 - **Birthdays, fairs and holidays**: events that repeat, and the calendar's holidays.
 - **Siege of Hollow Keep**: an event note showing another note's block with `show:`.
 
-The parchment and the frame are pictures in **Pictures**. The Reckoning of the Reach and
+The parchment and the frame are pictures in **Assets**. The Reckoning of the Reach and
 the Sailors' Count are added to your calendars if you don't have them.
 
-They go in `Samples/Anvil-Chronicles Examples` in your Anvil folder unless you choose
+They go in `Samples/Chronicles` in your Anvil folder unless you choose
 another folder.
 A file already there by the same name is kept, not replaced. The samples come with
 the plugin, so installing them needs no connection.

@@ -129,7 +129,7 @@ heading-size: 22
 heading-color: #5a3413
 strip-background: #d9c294
 background: #efe2c4
-picture: Anvil-Chronicles Examples/Pictures/Parchment.svg
+picture: Anvil-Chronicles Examples/Assets/Parchment.svg
 picture-fade: 10
 text-color: #3b2a17
 muted-color: #6b5438
